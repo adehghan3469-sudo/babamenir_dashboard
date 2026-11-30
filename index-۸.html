@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
+<title>دفتر فنی ماهور | بابامنیر — پلتفرم کشاورزی</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-geometryutil@0.10.3/src/leaflet.geometryutil.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--primary:#1b5e20;--primary-light:#2e7d32;--gold:#f9a825;--bg:#0a1f0c;--card:rgba(255,255,255,0.95);--text:#1a211a;--muted:#5c6b5c}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'Vazirmatn',Tahoma,sans-serif}
+body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
+#bg-layer{position:fixed;inset:0;z-index:0;background:linear-gradient(160deg,#0d2818 0%,#1a3c24 40%,#0a1f0c 100%)}
+#bg-layer::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(46,125,50,.22),transparent 60%)}
+.screen{display:none;position:relative;z-index:10;min-height:100vh}
+.screen.active{display:block}
+#landing{display:flex;flex-direction:column;align-items:center;padding:18px 12px 70px;text-align:center}
+#landing h1{color:#fff;font-size:clamp(1.35rem,4vw,2.1rem);margin:8px 0 4px;text-shadow:0 4px 16px rgba(0,0,0,.5)}
+#landing p.sub{color:rgba(255,255,255,.88);font-size:.92rem;margin-bottom:16px;max-width:520px}
+
+.weather-hero{width:100%;max-width:460px;background:rgba(255,255,255,0.12);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.22);border-radius:24px;padding:16px;margin-bottom:24px;box-shadow:0 16px 40px rgba(0,0,0,0.3)}
+.weather-hero .loc{font-size:.88rem;color:rgba(255,255,255,0.9);margin-bottom:4px}
+.weather-hero .temp-big{font-size:3rem;font-weight:800;color:#fff;line-height:1}
+.weather-hero .desc{font-size:1rem;color:#fff;font-weight:600;margin:2px 0 8px}
+.weather-hero .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,0.2);border-radius:12px;padding:8px 4px}
+.weather-hero .m-item{text-align:center;color:#fff}
+.weather-hero .m-item .v{font-size:1rem;font-weight:700}
+.weather-hero .m-item .l{font-size:.68rem;opacity:.85}
+.weather-hero .extra-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.weather-hero .ex-item{background:rgba(255,255,255,0.1);border-radius:8px;padding:5px 3px;text-align:center;color:#fff;font-size:.7rem}
+.weather-hero .ex-item .ev{font-weight:700;font-size:.85rem;display:block}
+
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:14px;max-width:960px;width:100%}
+.icon-card{background:rgba(255,255,255,0.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.18);border-radius:18px;padding:14px 8px 10px;cursor:pointer;transition:all .25s;display:flex;flex-direction:column;align-items:center;gap:6px}
+.icon-card:hover{transform:translateY(-5px);background:rgba(255,255,255,0.18);box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.icon-card .ico{font-size:2.2rem;line-height:1}
+.icon-card .label{color:#fff;font-weight:700;font-size:.84rem;text-shadow:0 2px 5px rgba(0,0,0,.45)}
+.icon-card .sub{color:rgba(255,255,255,.7);font-size:.68rem}
+
+#dashboard{padding-bottom:90px}
+.top-bar{background:rgba(27,94,32,.96);backdrop-filter:blur(10px);color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;z-index:100;box-shadow:0 3px 16px rgba(0,0,0,.25)}
+.top-bar .user-info{font-size:.84rem}
+.top-bar .nav-btns{display:flex;gap:4px;flex-wrap:wrap}
+.top-bar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;padding:5px 10px;border-radius:999px;font-family:inherit;font-size:.78rem;cursor:pointer}
+.top-bar button:hover,.top-bar button.active{background:#fff;color:var(--primary)}
+.container{max-width:1100px;margin:0 auto;padding:14px 10px}
+.welcome-section{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 6px 22px rgba(0,0,0,.1)}
+.section-title{color:#fff;font-size:1.15rem;font-weight:700;margin:20px 0 12px;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.content-sec{display:none}.content-sec.active{display:block}
+.w-metric{background:linear-gradient(145deg,#e8f5e9,#f1f8e9);border-radius:10px;padding:10px 6px;text-align:center;border:1px solid #c8e6c9}
+.w-metric .val{font-size:1.15rem;font-weight:800;color:var(--primary)}
+.w-metric .lbl{font-size:.7rem;color:var(--muted)}
+.weather-current{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px;margin:10px 0}
+
+.news-list,.agri-list{background:var(--card);border-radius:14px;padding:14px;margin-bottom:16px;max-height:400px;overflow-y:auto}
+.news-item{padding:10px 0;border-bottom:1px solid #eee;cursor:pointer}
+.news-item .title{font-weight:700;color:var(--primary);font-size:.92rem}
+.news-item .summary{font-size:.8rem;color:var(--muted);margin-top:2px}
+.news-item .source{font-size:.7rem;color:#888;margin-top:3px}
+
+#map-section,#mapping-section{background:var(--card);border-radius:16px;padding:14px;margin-bottom:16px}
+#farm-map,#mapping-map{height:480px;border-radius:12px;border:2px solid #c8e6c9}
+.map-controls{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.map-controls button{padding:8px 12px;border-radius:9px;border:none;background:var(--primary);color:#fff;font-family:inherit;font-size:.82rem;cursor:pointer}
+.map-controls button.secondary{background:#1565c0}
+.map-controls button.danger{background:#c62828}
+.map-controls button.gold{background:#f9a825;color:#1a211a}
+.farm-info,.mapping-info{background:#e8f5e9;border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem;line-height:1.65}
+.land-card{background:#f1f8e9;border:1px solid #c8e6c9;border-radius:10px;padding:11px;margin-bottom:8px}
+.land-card h4{color:var(--primary);margin-bottom:3px;font-size:.95rem}
+
+/* ===== آگهی‌ها (شبیه دیوار) ===== */
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:16px}
+.cat-card{background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:.2s;box-shadow:0 3px 12px rgba(0,0,0,.08)}
+.cat-card:hover,.cat-card.active{border-color:var(--primary);transform:translateY(-3px)}
+.cat-card .cico{font-size:1.8rem;margin-bottom:4px}
+.cat-card .clabel{font-size:.8rem;font-weight:700;color:var(--primary)}
+.ad-card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;gap:12px;flex-wrap:wrap}
+.ad-card img{width:110px;height:90px;object-fit:cover;border-radius:10px;background:#e8f5e9}
+.ad-card .ad-body{flex:1;min-width:180px}
+.ad-card .ad-title{font-weight:700;color:var(--primary);font-size:1rem;margin-bottom:4px}
+.ad-card .ad-price{color:#c62828;font-weight:800;font-size:1.05rem}
+.ad-card .ad-meta{font-size:.78rem;color:var(--muted);margin-top:4px}
+.ad-card .ad-desc{font-size:.85rem;color:#444;margin-top:6px;line-height:1.5}
+.ad-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn-call{background:#2e7d32;color:#fff;border:none;padding:8px 14px;border-radius:9px;font-family:inherit;font-size:.84rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn-wa{background:#25d366;color:#fff;border:none;padding:8px 14px;border-radius:9px;font-family:inherit;font-size:.84rem;cursor:pointer;text-decoration:none}
+.btn-main{width:100%;padding:12px;background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;border:none;border-radius:11px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer}
+.btn-secondary{padding:9px 14px;border-radius:9px;border:none;background:#1565c0;color:#fff;font-family:inherit;font-size:.84rem;cursor:pointer}
+.btn-danger{padding:8px 12px;border-radius:8px;border:none;background:#c62828;color:#fff;font-family:inherit;font-size:.8rem;cursor:pointer}
+.form-group{margin-bottom:11px}
+.form-group label{display:block;font-size:.84rem;font-weight:600;margin-bottom:3px;color:var(--primary)}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:9px;font-family:inherit;font-size:.9rem}
+.form-group textarea{min-height:80px;resize:vertical}
+.post-form{background:var(--card);border-radius:16px;padding:16px;margin-bottom:18px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.filter-bar select{padding:8px 12px;border-radius:9px;border:1.5px solid #c8e6c9;font-family:inherit}
+
+/* ===== گالری ماهور ===== */
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.gal-card{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.1);cursor:pointer;transition:.2s}
+.gal-card:hover{transform:translateY(-4px);box-shadow:0 8px 22px rgba(0,0,0,.15)}
+.gal-card img{width:100%;height:140px;object-fit:cover;display:block;background:#e8f5e9}
+.gal-card .gal-info{padding:10px}
+.gal-card .gal-title{font-weight:700;font-size:.88rem;color:var(--primary)}
+.gal-card .gal-meta{font-size:.72rem;color:var(--muted);margin-top:3px}
+.gal-card .gal-likes{font-size:.78rem;margin-top:4px}
+.comment-box{margin-top:8px;max-height:100px;overflow-y:auto;font-size:.78rem}
+.comment-item{background:#f5f5f5;border-radius:8px;padding:6px 8px;margin-bottom:4px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;display:none;align-items:center;justify-content:center;padding:12px}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:18px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto}
+.office-info{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;border-radius:14px;padding:16px;text-align:center;margin:16px 0}
+.office-info a{color:#ffeb3b;text-decoration:none;font-weight:600}
+.footer-fixed{position:fixed;bottom:0;left:0;right:0;z-index:90;background:rgba(10,30,12,.94);color:#fff;text-align:center;padding:8px;font-size:.75rem}
+.success-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.success-card{background:var(--card);border-radius:12px;padding:14px;border-right:4px solid var(--primary);box-shadow:0 3px 12px rgba(0,0,0,.07)}
+.success-card h4{color:var(--primary);margin-bottom:5px;font-size:.95rem}
+.success-card p{font-size:.82rem;color:var(--muted);line-height:1.6}
+.ticker-wrap{background:rgba(27,94,32,.9);color:#fff;padding:7px 0;overflow:hidden;white-space:nowrap;margin-bottom:10px;border-radius:8px}
+.ticker{display:inline-block;animation:ticker 140s linear infinite;padding-right:100%}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker span{margin:0 24px;font-size:.84rem}
+.empty-state{text-align:center;padding:30px 16px;color:var(--muted);font-size:.92rem}
+@media(max-width:600px){
+  #farm-map,#mapping-map{height:360px}
+  .icon-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+  .weather-hero .extra-metrics{grid-template-columns:repeat(2,1fr)}
+  .ad-card img{width:100%;height:140px}
+}
+</style>
+</head>
+<body>
+<div id="bg-layer"></div>
+
+<!-- ========== LANDING ========== -->
+<div id="landing" class="screen active">
+  <h1>🌾 دفتر فنی مهندسی کشاورزی ماهور</h1>
+  <p class="sub">پلتفرم تخصصی کشاورزان بابامنیر، ماهور میلاتی و نورآباد ممسنی<br>زیر نظر مهندس افشین دهقان</p>
+
+  <div class="weather-hero" id="weather-hero">
+    <div class="loc">📍 نورآباد ممسنی / بابامنیر</div>
+    <div class="temp-big" id="cw-temp">—°</div>
+    <div class="desc" id="weather-desc">در حال دریافت...</div>
+    <div class="metrics">
+      <div class="m-item"><div class="v" id="cw-wind">—</div><div class="l">باد km/h</div></div>
+      <div class="m-item"><div class="v" id="cw-rain">—</div><div class="l">احتمال بارش</div></div>
+      <div class="m-item"><div class="v" id="cw-hum">—</div><div class="l">رطوبت</div></div>
+    </div>
+    <div class="extra-metrics">
+      <div class="ex-item"><span class="ev" id="cw-uv">—</span>شاخص UV</div>
+      <div class="ex-item"><span class="ev" id="cw-et0">—</span>ET₀ mm</div>
+      <div class="ex-item"><span class="ev" id="cw-press">—</span>فشار hPa</div>
+      <div class="ex-item"><span class="ev" id="cw-dew">—</span>نقطه شبنم</div>
+    </div>
+  </div>
+
+  <div class="icon-grid">
+    <div class="icon-card" onclick="enterDashboard('weather')"><div class="ico">🌤️</div><div class="label">آب و هوا</div><div class="sub">هفتگی و ماهانه</div></div>
+    <div class="icon-card" onclick="enterDashboard('ads')"><div class="ico">📋</div><div class="label">آگهی‌ها</div><div class="sub">رایگان مثل دیوار</div></div>
+    <div class="icon-card" onclick="enterDashboard('gallery')"><div class="ico">📸</div><div class="label">گالری ماهور</div><div class="sub">عکس و نظر</div></div>
+    <div class="icon-card" onclick="enterDashboard('agri')"><div class="ico">🚜🌾</div><div class="label">اخبار کشاورزی</div><div class="sub">جهاد و کشت</div></div>
+    <div class="icon-card" onclick="enterDashboard('country')"><div class="ico">📰</div><div class="label">اخبار کشور</div><div class="sub">سیاسی و اقتصادی</div></div>
+    <div class="icon-card" onclick="enterDashboard('services')"><div class="ico">🛠️</div><div class="label">خدمات دفتر</div><div class="sub">فنی + موبایل</div></div>
+    <div class="icon-card" onclick="enterDashboard('farm')"><div class="ico">🗺️</div><div class="label">مزرعه من</div><div class="sub">موقعیت و پایش</div></div>
+    <div class="icon-card" onclick="enterDashboard('mapping')"><div class="ico">✏️</div><div class="label">ترسیم نقشه</div><div class="sub">پلیگون + PDF</div></div>
+    <div class="icon-card" onclick="enterDashboard('advice')"><div class="ico">📗</div><div class="label">توصیه‌های فنی</div><div class="sub">کشت موفق</div></div>
+    <div class="icon-card" onclick="enterDashboard('contact')"><div class="ico">📞</div><div class="label">ارتباط مستقیم</div><div class="sub">واتساپ و ایتا</div></div>
+  </div>
+</div>
+
+<!-- ========== DASHBOARD ========== -->
+<div id="dashboard" class="screen">
+  <div class="top-bar">
+    <div class="user-info" id="user-info">سلام کشاورز عزیز 👋</div>
+    <div class="nav-btns">
+      <button onclick="showSec('home')">خانه</button>
+      <button onclick="showSec('ads')">آگهی‌ها</button>
+      <button onclick="showSec('gallery')">گالری</button>
+      <button onclick="showSec('agri')">اخبار کشاورزی</button>
+      <button onclick="showSec('farm')">مزرعه من</button>
+      <button onclick="showSec('mapping')">ترسیم</button>
+      <button onclick="showSec('weather')">آب‌وهوا</button>
+      <button onclick="showSec('advice')">توصیه</button>
+      <button onclick="logout()">خروج</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- HOME -->
+    <div id="sec-home" class="content-sec active">
+      <div class="welcome-section">
+        <h2 style="color:var(--primary);margin-bottom:6px">سلام کشاورز عزیز 👋</h2>
+        <p style="color:var(--muted);font-size:.88rem">وضعیت هوا، آگهی‌ها و خدمات دفتر فنی ماهور</p>
+        <div class="weather-current" id="home-weather-metrics">
+          <div class="w-metric"><div class="val" id="hw-temp">—</div><div class="lbl">دما °C</div></div>
+          <div class="w-metric"><div class="val" id="hw-hum">—</div><div class="lbl">رطوبت</div></div>
+          <div class="w-metric"><div class="val" id="hw-rain">—</div><div class="lbl">بارش</div></div>
+          <div class="w-metric"><div class="val" id="hw-wind">—</div><div class="lbl">باد</div></div>
+          <div class="w-metric"><div class="val" id="hw-uv">—</div><div class="lbl">UV</div></div>
+          <div class="w-metric"><div class="val" id="hw-et0">—</div><div class="lbl">ET₀</div></div>
+        </div>
+      </div>
+      <div class="ticker-wrap"><div class="ticker" id="news-ticker"></div></div>
+      <div class="section-title">📢 نکات روز</div>
+      <div class="welcome-section">
+        <ul style="padding-right:16px;line-height:1.85;font-size:.9rem;color:var(--muted)">
+          <li>قبل از سم‌پاشی باد و احتمال بارش را چک کنید.</li>
+          <li>آگهی‌های رایگان فروش بذر، کود، تراکتور و نیروی کار را در بخش «آگهی‌ها» ببینید.</li>
+          <li>عکس‌های زیبای ماهور را در گالری به اشتراک بگذارید.</li>
+        </ul>
+      </div>
+      <div class="office-info">
+        <strong>دفتر فنی مهندسی کشاورزی ماهور</strong><br>زیر نظر مهندس افشین دهقان
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+          <a href="https://wa.me/989174808755" target="_blank">واتساپ</a>
+          <a href="https://eitaa.com/a.d1369" target="_blank">ایتا</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== آگهی‌ها (شبیه دیوار) ===== -->
+    <div id="sec-ads" class="content-sec">
+      <div class="section-title">📋 آگهی‌های رایگان کشاورزان</div>
+      <p style="color:rgba(255,255,255,.85);font-size:.88rem;margin-bottom:12px">فروش بذر، کود، سم، تراکتور، نیروی کار، تخم‌مرغ، زمین، صنایع دستی و ... — کاملاً رایگان</p>
+<div class="welcome-section" style="background:#fff8e1;border:1px solid #ffe082;margin-bottom:14px;font-size:.84rem;line-height:1.7">
+        <strong>🔒 نکته امنیتی و حریم خصوصی:</strong><br>
+        آگهی‌ها و عکس‌ها فعلاً فقط روی همین دستگاه (مرورگر شما) ذخیره می‌شوند و برای دیگران در اینترنت نمایش داده نمی‌شوند.
+        شماره تماس خود را فقط در صورت اطمینان وارد کنید. از قرار دادن اطلاعات حساس (کارت بانکی، کد ملی و ...) خودداری کنید.
+      </div>
+
+
+      <div class="cat-grid" id="ad-categories"></div>
+
+      <div class="filter-bar">
+        <select id="filter-cat" onchange="renderAdsFromSB()">
+          <option value="">همه دسته‌ها</option>
+        </select>
+        <button class="btn-secondary" onclick="togglePostForm()">➕ ثبت آگهی جدید</button>
+      </div>
+
+      <div class="post-form" id="post-form" style="display:none">
+        <h3 style="color:var(--primary);margin-bottom:12px">ثبت آگهی رایگان</h3>
+        <div class="form-group"><label>عنوان آگهی *</label><input type="text" id="ad-title" placeholder="مثلاً فروش بذر گندم گواهی‌شده"></div>
+        <div class="form-group"><label>دسته‌بندی *</label><select id="ad-cat"></select></div>
+        <div class="form-group"><label>توضیحات</label><textarea id="ad-desc" placeholder="جزئیات محصول یا درخواست..."></textarea></div>
+        <div class="form-group"><label>قیمت (تومان) — خالی = توافقی</label><input type="text" id="ad-price" placeholder="مثلاً 250000 یا توافقی"></div>
+        <div class="form-group"><label>شماره تماس *</label><input type="tel" id="ad-phone" placeholder="09xxxxxxxxx"></div>
+        <div class="form-group"><label>موقعیت / روستا</label><input type="text" id="ad-loc" placeholder="بابامنیر، نورآباد، ماهور..."></div>
+        <div class="form-group"><label>عکس (اختیاری)</label><input type="file" id="ad-img" accept="image/*"></div>
+        <button class="btn-main" onclick="submitAd()">ثبت آگهی</button>
+        <button class="btn-danger" style="margin-top:8px;width:100%" onclick="togglePostForm()">انصراف</button>
+      </div>
+
+      <div id="ads-list"></div>
+    </div>
+
+    <!-- ===== گالری ماهور ===== -->
+    <div id="sec-gallery" class="content-sec">
+      <div class="section-title">📸 گالری عکس‌های زیبای ماهور</div>
+      <p style="color:rgba(255,255,255,.85);font-size:.88rem;margin-bottom:12px">عکس‌های طبیعت، مزارع و مناظر ماهور میلاتی و اطراف را به اشتراک بگذارید و نظر دهید</p>
+
+      <button class="btn-secondary" style="margin-bottom:14px" onclick="toggleGalForm()">➕ اشتراک‌گذاری عکس جدید</button>
+
+      <div class="post-form" id="gal-form" style="display:none">
+        <h3 style="color:var(--primary);margin-bottom:12px">اشتراک عکس</h3>
+        <div class="form-group"><label>عنوان *</label><input type="text" id="gal-title" placeholder="مثلاً غروب مزارع ماهور"></div>
+        <div class="form-group"><label>توضیح کوتاه</label><textarea id="gal-desc" placeholder="اختیاری"></textarea></div>
+        <div class="form-group"><label>نام شما</label><input type="text" id="gal-author" placeholder="نام یا نام مستعار"></div>
+        <div class="form-group"><label>انتخاب عکس *</label><input type="file" id="gal-img" accept="image/*"></div>
+        <button class="btn-main" onclick="submitPhoto()">ارسال عکس</button>
+        <button class="btn-danger" style="margin-top:8px;width:100%" onclick="toggleGalForm()">انصراف</button>
+      </div>
+
+      <div class="gallery-grid" id="gallery-list"></div>
+    </div>
+
+    <!-- COUNTRY NEWS -->
+    <div id="sec-country" class="content-sec">
+      <div class="section-title">📰 اخبار کشور</div>
+      <div class="news-list" id="country-news"></div>
+    </div>
+
+    <!-- AGRI NEWS -->
+    <div id="sec-agri" class="content-sec">
+      <div class="section-title">🚜🌾 اخبار کشاورزی</div>
+      <div class="agri-list" id="agri-news"></div>
+    </div>
+
+    <!-- SERVICES -->
+    <div id="sec-services" class="content-sec">
+      <div class="section-title">🛠️ خدمات دفتر فنی ماهور</div>
+      <div id="services-list"></div>
+    </div>
+
+    <!-- FARM -->
+    <div id="sec-farm" class="content-sec">
+      <div class="section-title">🗺️ مزرعه من</div>
+      <div id="map-section">
+        <div class="map-controls">
+          <button onclick="locateMe()">📍 موقعیت من</button>
+          <button class="secondary" onclick="toggleFarmSat()">🛰️ ماهواره / نقشه</button>
+          <button class="gold" onclick="openGoogleEarth()">🌍 Google Earth</button>
+          <button class="danger" onclick="clearFarmPin()">🗑️ پاک کردن</button>
+        </div>
+        <div id="farm-map"></div>
+        <div class="farm-info" id="farm-status">روی نقشه کلیک کنید تا موقعیت مزرعه ثبت شود.</div>
+      </div>
+    </div>
+
+    <!-- MAPPING -->
+    <div id="sec-mapping" class="content-sec">
+      <div class="section-title">✏️ ترسیم حدود زمین</div>
+      <div id="mapping-section">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div class="form-group" style="margin:0;min-width:140px">
+            <label>روستا</label>
+            <select id="mapping-village">
+              <option value="بابامنیر">بابامنیر</option>
+              <option value="نورآباد ممسنی">نورآباد ممسنی</option>
+              <option value="ماهور میلاتی">ماهور میلاتی</option>
+              <option value="سایر">سایر</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;min-width:140px">
+            <label>نام زمین</label>
+            <input type="text" id="land-name" placeholder="قطعه شمالی">
+          </div>
+        </div>
+        <div class="map-controls">
+          <button onclick="locateMeOnMapping()">📍 موقعیت من (برو به مزرعه‌ام)</button>
+          <button onclick="startPolygonDraw()">✏️ شروع ترسیم</button>
+          <button class="danger" onclick="deleteLastShape()">حذف آخرین</button>
+          <button class="danger" onclick="clearAllShapes()">پاک همه</button>
+          <button class="secondary" onclick="toggleMappingSat()">🛰️ لایه</button>
+          <button class="gold" onclick="exportPDF()">📄 PDF</button>
+          <button onclick="saveCurrentLand()">💾 ذخیره</button>
+        </div>
+        <div id="mapping-map"></div>
+        <div class="mapping-info" id="mapping-status">۱) اول «موقعیت من» را بزنید تا روی مزرعه‌تان بروید<br>۲) بعد «شروع ترسیم» را بزنید و حدود زمین را بکشید</div>
+        <div id="area-info" style="margin-top:8px;font-weight:700;color:var(--primary)"></div>
+        <div id="coords-preview" style="margin-top:6px;font-size:.78rem;direction:ltr;text-align:left;max-height:100px;overflow-y:auto;background:#f5f5f5;padding:6px;border-radius:6px"></div>
+        <div id="saved-lands" style="margin-top:14px"></div>
+      </div>
+    </div>
+
+    <!-- WEATHER -->
+    <div id="sec-weather" class="content-sec">
+      <div class="section-title">🌤️ پیش‌بینی آب و هوا</div>
+      <div class="welcome-section" id="weather-detail"><p>در حال بارگذاری...</p></div>
+    </div>
+
+    <!-- ADVICE -->
+    <div id="sec-advice" class="content-sec">
+      <div class="section-title">📋 توصیه‌های فنی</div>
+      <div class="welcome-section">
+        <ul style="padding-right:16px;line-height:1.9;font-size:.9rem">
+          <li><strong>گندم دیم:</strong> ارقام مقاوم (آذر۲، باران) — عمق کاشت ۳–۵ سانتی‌متر.</li>
+          <li><strong>تغذیه:</strong> کود ازته را در ۲–۳ نوبت تقسیم کنید.</li>
+          <li><strong>آفات:</strong> پایش سن و شته — سم‌پاشی در ساعات خنک.</li>
+          <li><strong>خاک:</strong> آزمایش خاک هر ۲–۳ سال یک‌بار ضروری است.</li>
+        </ul>
+      </div>
+      <div class="section-title">🌱 کشت‌های موفق و تولیدات کوچک پر‌درآمد</div>
+      <div class="success-grid" id="success-stories"></div>
+    </div>
+
+    <!-- CONTACT -->
+    <div id="sec-contact" class="content-sec">
+      <div class="section-title">📞 ارتباط مستقیم</div>
+      <div class="office-info">
+        <p style="font-size:1.05rem;margin-bottom:10px">مهندس افشین دهقان</p>
+        <p>واتساپ / تماس: ۰۹۱۷۴۸۰۸۷۵۵</p>
+        <p>ایتا و روبیکا: @a.d1369</p>
+        <div style="margin-top:14px">
+          <a href="https://wa.me/989174808755" target="_blank" class="btn-main" style="width:auto;padding:10px 20px;text-decoration:none;display:inline-block">پیام واتساپ</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Auth Modal -->
+<div class="modal-bg" id="auth-modal">
+  <div class="modal">
+    <button onclick="hideAuthModal()" style="float:left;background:#eee;border:none;width:30px;height:30px;border-radius:50%;font-size:1.1rem;cursor:pointer">×</button>
+    <h3 style="color:var(--primary);margin-bottom:12px">ورود / ثبت‌نام</h3>
+    <p style="font-size:.84rem;color:var(--muted);margin-bottom:12px">برای ثبت آگهی و اشتراک عکس وارد شوید</p>
+    <div class="form-group"><label>نام نمایشی</label><input type="text" id="auth-name" placeholder="اختیاری"></div>
+    <div class="form-group"><label>روستا / منطقه</label><input type="text" id="auth-village" placeholder="بابامنیر، ماهور..."></div>
+    <div class="form-group"><label>ایمیل *</label><input type="email" id="auth-email" placeholder="email@example.com" dir="ltr"></div>
+    <div class="form-group"><label>رمز عبور * (حداقل ۶ کاراکتر)</label><input type="password" id="auth-pass" placeholder="••••••" dir="ltr"></div>
+    <button class="btn-main" onclick="sbSignIn()" style="margin-bottom:8px">ورود</button>
+    <button class="btn-secondary" style="width:100%" onclick="sbSignUp()">ثبت‌نام جدید</button>
+  </div>
+</div>
+
+<div class="footer-fixed">دفتر فنی مهندسی کشاورزی ماهور — بابامنیر | مهندس افشین دهقان | @a.d1369</div>
+
+<!-- Modal برای جزئیات عکس -->
+<div class="modal-bg" id="gal-modal">
+  <div class="modal">
+    <button onclick="closeGalModal()" style="float:left;background:#eee;border:none;width:30px;height:30px;border-radius:50%;font-size:1.1rem;cursor:pointer">×</button>
+    <div id="gal-modal-body"></div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+
+/* ===================== SECURITY HELPERS ===================== */
+function escapeHtml(str) {
+  if (str == null) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+function sanitizeText(str, maxLen) {
+  let s = String(str || "").trim().replace(/[\u0000-\u001F\u007F]/g, "");
+  if (maxLen && s.length > maxLen) s = s.slice(0, maxLen);
+  return s;
+}
+function isValidPhone(phone) {
+  const p = String(phone || "").replace(/[\s\-]/g, "");
+  return /^09\d{9}$/.test(p);
+}
+function normalizePhone(phone) {
+  return String(phone || "").replace(/[\s\-]/g, "");
+}
+function safeJsonParse(raw, fallback) {
+  try {
+    const v = JSON.parse(raw);
+    return v == null ? fallback : v;
+  } catch (e) { return fallback; }
+}
+function limitAds(arr) {
+  // حداکثر ۲۰۰ آگهی برای جلوگیری از پر شدن حافظه
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(-200);
+}
+function limitPhotos(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(-80);
+}
+
+
+/* ===================== SUPABASE ===================== */
+const SUPABASE_URL = 'https://fsrllegalqzzjjgxebsj.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzcmxsZWdhbHF6empqZ3hlYnNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NTEzMDUsImV4cCI6MjExMTUyNzMwNX0.dXj7SM9KNInysDCdFUd8hkyHCuPImsU5uTEHEICVH6I';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sbUser = null;
+
+async function initSupabaseAuth() {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    sbUser = session?.user || null;
+    sb.auth.onAuthStateChange((_e, session) => {
+      sbUser = session?.user || null;
+      updateAuthUI();
+    });
+    updateAuthUI();
+  } catch (e) { console.warn('Auth init', e); }
+}
+
+function updateAuthUI() {
+  const el = document.getElementById('user-info');
+  if (!el) return;
+  if (sbUser) {
+    el.innerHTML = 'سلام ' + escapeHtml((sbUser.email || 'کشاورز').split('@')[0]) + ' 👋 <button onclick="sbSignOut()" style="margin-right:6px;padding:2px 8px;border-radius:8px;border:none;background:#c62828;color:#fff;font-size:.75rem;cursor:pointer">خروج</button>';
+  } else {
+    el.innerHTML = 'سلام کشاورز عزیز 👋 <button onclick="showAuthModal()" style="margin-right:6px;padding:2px 8px;border-radius:8px;border:none;background:#1565c0;color:#fff;font-size:.75rem;cursor:pointer">ورود / ثبت‌نام</button>';
+  }
+}
+
+function showAuthModal() {
+  document.getElementById('auth-modal').classList.add('show');
+}
+function hideAuthModal() {
+  document.getElementById('auth-modal').classList.remove('show');
+}
+
+async function sbSignUp() {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-pass').value;
+  const name = sanitizeText(document.getElementById('auth-name').value, 40);
+  const village = sanitizeText(document.getElementById('auth-village').value, 40);
+  if (!email || pass.length < 6) { alert('ایمیل و رمز حداقل ۶ کاراکتر لازم است'); return; }
+  try {
+    const { data, error } = await sb.auth.signUp({ email, password: pass });
+    if (error) throw error;
+    if (data.user) {
+      try {
+        await sb.from('profiles').upsert({
+          id: data.user.id,
+          display_name: name || email.split('@')[0],
+          village: village || ''
+        });
+      } catch (pe) { console.warn('profile', pe); }
+    }
+    if (data.session) {
+      alert('ثبت‌نام و ورود با موفقیت انجام شد.');
+      hideAuthModal();
+    } else {
+      alert('ثبت‌نام انجام شد. اگر ورود کار نکرد، در تنظیمات Supabase گزینه Confirm email را خاموش کنید، یا ایمیل تأیید را چک کنید.');
+      hideAuthModal();
+    }
+  } catch (e) {
+    alert('خطا در ثبت‌نام: ' + (e.message || e));
+    console.error(e);
+  }
+}
+
+async function sbSignIn() {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-pass').value;
+  if (!email || !pass) { alert('ایمیل و رمز را وارد کنید'); return; }
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+    if (error) throw error;
+    // اطمینان از وجود پروفایل
+    if (data.user) {
+      await sb.from('profiles').upsert({
+        id: data.user.id,
+        display_name: data.user.email?.split('@')[0] || 'کشاورز'
+      });
+    }
+    hideAuthModal();
+    alert('با موفقیت وارد شدید');
+  } catch (e) {
+    let msg = e.message || String(e);
+    if (msg.includes('Invalid login') || msg.includes('invalid_credentials')) {
+      msg = 'ایمیل یا رمز اشتباه است. اگر تازه ثبت‌نام کرده‌اید، Confirm email را در Supabase خاموش کنید.';
+    }
+    if (msg.includes('Email not confirmed')) {
+      msg = 'ایمیل هنوز تأیید نشده. در Supabase از Authentication → Providers → Email گزینه Confirm email را خاموش کنید.';
+    }
+    alert('خطا در ورود: ' + msg);
+    console.error(e);
+  }
+}
+
+async function sbSignOut() {
+  await sb.auth.signOut();
+  sbUser = null;
+  updateAuthUI();
+}
+
+async function fetchAdsSB(category) {
+  let q = sb.from('ads').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(50);
+  if (category) q = q.eq('category', category);
+  const { data, error } = await q;
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+function adImageUrl(path) {
+  if (!path) return null;
+  const { data } = sb.storage.from('ads-images').getPublicUrl(path);
+  return data?.publicUrl || null;
+}
+
+async function createAdSB(payload) {
+  if (!sbUser) throw new Error('برای ثبت آگهی ابتدا وارد شوید');
+  let image_path = null;
+  if (payload.file) {
+    const ext = (payload.file.name.split('.').pop() || 'jpg').toLowerCase();
+    const fileName = sbUser.id + '/' + Date.now() + '.' + ext;
+    const { error: upErr } = await sb.storage.from('ads-images').upload(fileName, payload.file, {
+      contentType: payload.file.type,
+      upsert: false
+    });
+    if (upErr) console.warn('upload', upErr);
+    else image_path = fileName;
+  }
+  const { data, error } = await sb.from('ads').insert({
+    user_id: sbUser.id,
+    title: payload.title,
+    category: payload.category,
+    description: payload.description || '',
+    price: payload.price || 'توافقی',
+    phone: payload.phone,
+    location: payload.location || '',
+    image_path
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+async function fetchPhotosSB() {
+  const { data, error } = await sb.from('photos').select('*').eq('is_approved', true).order('created_at', { ascending: false }).limit(40);
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+function galleryImageUrl(path) {
+  if (!path) return null;
+  const { data } = sb.storage.from('gallery-images').getPublicUrl(path);
+  return data?.publicUrl || null;
+}
+
+async function uploadPhotoSB(payload) {
+  if (!sbUser) throw new Error('برای ارسال عکس ابتدا وارد شوید');
+  const ext = (payload.file.name.split('.').pop() || 'jpg').toLowerCase();
+  const fileName = sbUser.id + '/' + Date.now() + '.' + ext;
+  const { error: upErr } = await sb.storage.from('gallery-images').upload(fileName, payload.file, {
+    contentType: payload.file.type
+  });
+  if (upErr) throw upErr;
+  const { data, error } = await sb.from('photos').insert({
+    user_id: sbUser.id,
+    title: payload.title,
+    description: payload.description || '',
+    image_path: fileName
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+
+const LOCS = {babamenir:{lat:30.07,lon:51.52}};
+
+const AD_CATEGORIES = [
+  {id:"seed", name:"بذر و نهال", icon:"🌱"},
+  {id:"fertilizer", name:"کود و سم", icon:"🧪"},
+  {id:"tractor", name:"تراکتور و ماشین", icon:"🚜"},
+  {id:"labor", name:"نیروی کار / شغل", icon:"👷"},
+  {id:"poultry", name:"مرغ و تخم‌مرغ", icon:"🐔"},
+  {id:"dairy", name:"لبنیات محلی", icon:"🧀"},
+  {id:"craft", name:"صنایع دستی", icon:"🧶"},
+  {id:"land", name:"اجاره زمین / خانه", icon:"🏠"},
+  {id:"product", name:"محصولات و کسب‌وکار", icon:"🏪"},
+  {id:"other", name:"سایر", icon:"📦"}
+];
+
+const COUNTRY_NEWS = [
+  {title:"نشست کمیسیون کشاورزی مجلس درباره کشت دیم",summary:"نمایندگان بر حمایت از کشاورزان مناطق خشک تأکید کردند.",source:"ایکنا",url:"https://www.icana.ir"},
+  {title:"افزایش قیمت نهاده‌های دامی",summary:"نوسان نرخ ارز باعث رشد قیمت ذرت و سویا شده.",source:"ایرنا",url:"https://www.irna.ir"},
+  {title:"برنامه توسعه آبیاری تحت فشار",summary:"وزارت نیرو و جهاد کشاورزی تفاهم‌نامه جدید امضا کردند.",source:"مهر",url:"https://www.mehrnews.com"},
+  {title:"وضعیت بارش‌های پاییزی در فارس",summary:"بارش‌ها نسبت به میانگین بلندمدت کمتر است.",source:"ایسنا",url:"https://www.isna.ir"},
+  {title:"صادرات پسته و زعفران رشد کرد",summary:"محصولات کشاورزی پیشتاز صادرات غیرنفتی هستند.",source:"تسنیم",url:"https://www.tasnimnews.com"},
+  {title:"تسهیلات خرید ماشین‌آلات کشاورزی",summary:"بانک کشاورزی خطوط اعتباری جدید اعلام کرد.",source:"فارس",url:"https://www.farsnews.ir"},
+  {title:"هشدار سازمان حفظ نباتات",summary:"کشاورزان نسبت به آفات پاییزی هوشیار باشند.",source:"حفظ نباتات",url:"https://www.ppo.ir"},
+  {title:"قیمت خرید تضمینی گندم اعلام شد",summary:"نرخ خرید تضمینی افزایش یافت.",source:"جهاد کشاورزی",url:"https://www.maj.ir"},
+  {title:"توسعه کشت گیاهان دارویی",summary:"برنامه‌های حمایتی جدید اعلام شد.",source:"ایرنا",url:"https://www.irna.ir"},
+  {title:"طرح جهش تولید در دیم‌زارها",summary:"هدف‌گذاری افزایش عملکرد در هکتار.",source:"جهاد کشاورزی",url:"https://www.maj.ir"}
+];
+
+const AGRI_NEWS = [
+  {title:"توصیه جهاد کشاورزی فارس برای کشت گندم دیم",summary:"استفاده از ارقام مقاوم به خشکی تأکید شد.",source:"جهاد فارس",url:"https://www.maj.ir"},
+  {title:"بیمه محصولات دیم گسترش می‌یابد",summary:"پوشش بیمه‌ای برای مناطق خشک افزایش می‌یابد.",source:"ایرنا",url:"https://www.irna.ir"},
+  {title:"کارگاه تغذیه گندم در نورآباد",summary:"دفتر فنی ماهور میزبان کارشناسان بود.",source:"دفتر ماهور",url:"#"},
+  {title:"هشدار آفات پاییزی در مزارع",summary:"سم‌پاشی به موقع توصیه شد.",source:"حفظ نباتات",url:"https://www.maj.ir"},
+  {title:"شروع کشت گندم در شمال فارس",summary:"هدف استان حدود ۴۷۰ هزار هکتار است.",source:"جهاد فارس",url:"https://www.maj.ir"},
+  {title:"نوسان قیمت کود اوره",summary:"آخرین معاملات در بورس کالا.",source:"بورس کالا",url:"https://www.ime.co.ir"},
+  {title:"کشت زعفران در مناطق مرتفع فارس",summary:"تجربه موفق کشاورزان سپیدان و اقلید.",source:"جهاد فارس",url:"https://www.maj.ir"},
+  {title:"تولید قارچ دکمه‌ای خانگی",summary:"درآمدزایی با سرمایه اولیه محدود.",source:"اتاق بازرگانی",url:"#"},
+  {title:"آزمایش خاک رایگان برای اعضای سامانه",summary:"خدمات نمونه‌برداری دفتر فنی ماهور.",source:"دفتر ماهور",url:"#"},
+  {title:"تناوب حبوبات با گندم",summary:"بهبود حاصلخیزی خاک و درآمد اضافه.",source:"موسسه تحقیقات",url:"#"}
+];
+
+const SERVICES = [
+  {title:"مشاوره تغذیه گیاه و کوددهی",desc:"برنامه کودی دقیق بر اساس آزمایش خاک.",color:"#2e7d32"},
+  {title:"مبارزه با آفات و بیماری‌ها",desc:"شناسایی و توصیه سموم کم‌خطر.",color:"#c62828"},
+  {title:"آزمایش خاک و آب",desc:"نمونه‌برداری و تفسیر نتایج.",color:"#1565c0"},
+  {title:"مشاوره کشت دیم",desc:"ارقام مناسب و مدیریت رطوبت.",color:"#6a1b9a"},
+  {title:"تعمیرات موبایل (رایگان)",desc:"پاداش حضور در سامانه.",color:"#e65100"},
+  {title:"مشاوره سند و حدود اراضی",desc:"راهنمایی حدود و مسائل حقوقی.",color:"#00695c"}
+];
+
+const SUCCESS_STORIES = [
+  {title:"زعفران در مناطق مرتفع",text:"کشت زعفران در اقلید و سپیدان با بازدهی مناسب برای واحدهای خانوادگی."},
+  {title:"گلخانه سبزیجات کوچک",text:"واحدهای ۱۰۰۰–۲۰۰۰ متری در جنوب فارس با درآمد پایدار."},
+  {title:"قارچ دکمه‌ای خانگی",text:"سرمایه کم، دوره بازگشت کوتاه و بازار محلی خوب."},
+  {title:"پسته کم‌آب",text:"آبیاری قطره‌ای و ارقام مقاوم در مناطق خشک."},
+  {title:"عسل و گیاهان دارویی",text:"زنبورداری همراه با کشت آویشن در ماهور میلاتی."},
+  {title:"تجربه نورآباد",text:"بذر گواهی‌شده + آزمایش خاک = عملکرد بهتر."}
+];
+
+/* ===================== STATE ===================== */
+let currentUser = null;
+let farmMap=null, mappingMap=null, farmMarker=null, farmLatLng=null;
+let farmSat=true, mappingSat=true, drawnItems=null, drawControl=null, currentDrawnLayer=null;
+let satLayerFarm, osmLayerFarm, satLayerMap, osmLayerMap;
+let ads = [], photos = [];
+let currentAdCat = "";
+
+/* ===================== INIT ===================== */
+document.addEventListener("DOMContentLoaded", () => {
+  initSupabaseAuth();
+  loadCurrentWeather();
+  renderNews();
+  renderServices();
+  renderSuccessStories();
+  startTicker();
+  initAds();
+  initGallery();
+  try { currentUser = JSON.parse(localStorage.getItem("babamenir_user")||"null"); } catch(e){}
+});
+
+/* ===================== WEATHER ===================== */
+async function loadCurrentWeather() {
+  try {
+    const loc = LOCS.babamenir;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,relative_humidity_2m,precipitation_probability,wind_speed_10m,weather_code,surface_pressure,dew_point_2m,uv_index,et0_fao_evapotranspiration&timezone=Asia%2FTehran`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const c = data.current;
+    const codes = {0:"آفتابی",1:"عمدتاً صاف",2:"نیمه‌ابری",3:"ابری",45:"مه",61:"باران",80:"رگبار",95:"رعدوبرق"};
+    document.getElementById("cw-temp").textContent = (c.temperature_2m?.toFixed(0)||"—")+"°";
+    document.getElementById("cw-hum").textContent = (c.relative_humidity_2m||"—")+"%";
+    document.getElementById("cw-rain").textContent = (c.precipitation_probability??"—")+"%";
+    document.getElementById("cw-wind").textContent = c.wind_speed_10m?.toFixed(0)||"—";
+    document.getElementById("weather-desc").textContent = codes[c.weather_code]||"—";
+    document.getElementById("cw-uv").textContent = c.uv_index?.toFixed(1)??"—";
+    document.getElementById("cw-et0").textContent = c.et0_fao_evapotranspiration?.toFixed(1)??"—";
+    document.getElementById("cw-press").textContent = c.surface_pressure?.toFixed(0)??"—";
+    document.getElementById("cw-dew").textContent = (c.dew_point_2m?.toFixed(0)||"—")+"°";
+    document.getElementById("hw-temp").textContent = c.temperature_2m?.toFixed(1)||"—";
+    document.getElementById("hw-hum").textContent = (c.relative_humidity_2m||"—")+"%";
+    document.getElementById("hw-rain").textContent = (c.precipitation_probability??"—")+"%";
+    document.getElementById("hw-wind").textContent = (c.wind_speed_10m?.toFixed(0)||"—");
+    document.getElementById("hw-uv").textContent = c.uv_index?.toFixed(1)??"—";
+    document.getElementById("hw-et0").textContent = (c.et0_fao_evapotranspiration?.toFixed(1)||"—");
+    document.getElementById("weather-detail").innerHTML = `<div class="weather-current">
+      <div class="w-metric"><div class="val">${c.temperature_2m?.toFixed(1)}°</div><div class="lbl">دما</div></div>
+      <div class="w-metric"><div class="val">${c.relative_humidity_2m}%</div><div class="lbl">رطوبت</div></div>
+      <div class="w-metric"><div class="val">${c.precipitation_probability??0}%</div><div class="lbl">بارش</div></div>
+      <div class="w-metric"><div class="val">${c.wind_speed_10m?.toFixed(0)}</div><div class="lbl">باد</div></div>
+      <div class="w-metric"><div class="val">${c.uv_index?.toFixed(1)??"—"}</div><div class="lbl">UV</div></div>
+      <div class="w-metric"><div class="val">${c.et0_fao_evapotranspiration?.toFixed(1)??"—"}</div><div class="lbl">ET₀</div></div>
+      <div class="w-metric"><div class="val">${c.surface_pressure?.toFixed(0)??"—"}</div><div class="lbl">فشار</div></div>
+      <div class="w-metric"><div class="val">${c.dew_point_2m?.toFixed(0)??"—"}°</div><div class="lbl">شبنم</div></div>
+    </div><p style="margin-top:10px;color:var(--muted);font-size:.88rem">وضعیت: <strong>${codes[c.weather_code]||"—"}</strong> | Open-Meteo</p>`;
+  } catch(e){ document.getElementById("weather-desc").textContent="خطا در دریافت"; }
+}
+
+/* ===================== NEWS & SERVICES ===================== */
+function renderNews(){
+  document.getElementById("country-news").innerHTML = COUNTRY_NEWS.map(n=>`<div class="news-item" onclick="window.open('${n.url}','_blank')"><div class="title">${n.title}</div><div class="summary">${n.summary}</div><div class="source">${n.source}</div></div>`).join("");
+  document.getElementById("agri-news").innerHTML = AGRI_NEWS.map(n=>`<div class="news-item" onclick="window.open('${n.url}','_blank')"><div class="title">${n.title}</div><div class="summary">${n.summary}</div><div class="source">${n.source}</div></div>`).join("");
+}
+function startTicker(){
+  const all = [...COUNTRY_NEWS,...AGRI_NEWS].map(n=>n.title);
+  document.getElementById("news-ticker").innerHTML = all.concat(all).map(t=>`<span>🔹 ${t}</span>`).join("");
+}
+function renderServices(){
+  document.getElementById("services-list").innerHTML = SERVICES.map((s,i)=>`<div class="land-card" style="cursor:pointer;border-right:4px solid ${s.color}" onclick="alert('${s.title}\\n\\n${s.desc}\\n\\nتماس: ۰۹۱۷۴۸۰۸۷۵۵')"><h4 style="color:${s.color}">${s.title}</h4><p style="font-size:.85rem;color:var(--muted)">${s.desc}</p></div>`).join("");
+}
+function renderSuccessStories(){
+  document.getElementById("success-stories").innerHTML = SUCCESS_STORIES.map(s=>`<div class="success-card"><h4>${s.title}</h4><p>${s.text}</p></div>`).join("");
+}
+
+/* ===================== NAVIGATION ===================== */
+function enterDashboard(sec){
+  document.getElementById("landing").classList.remove("active");
+  document.getElementById("dashboard").classList.add("active");
+  showSec(sec||"home");
+}
+function showSec(id){
+  document.querySelectorAll(".content-sec").forEach(el=>el.classList.remove("active"));
+  const el = document.getElementById("sec-"+id);
+  if(el) el.classList.add("active");
+  if(id==="farm") setTimeout(initFarmMap,150);
+  if(id==="mapping") setTimeout(initMappingMap,150);
+  if(id==="ads") renderAdsFromSB();
+  if(id==="gallery") renderGalleryFromSB();
+}
+function logout(){
+  document.getElementById("dashboard").classList.remove("active");
+  document.getElementById("landing").classList.add("active");
+}
+
+/* ===================== آگهی‌ها ===================== */
+function initAds(){
+  ads = limitAds(safeJsonParse(localStorage.getItem("babamenir_ads"), []));
+  // نمونه اولیه اگر خالی باشد
+  if(ads.length===0){
+    ads = [
+      {id:1,title:"فروش بذر گندم گواهی‌شده",cat:"seed",desc:"بذر گندم رقم آذر۲ — مناسب دیم — مقدار محدود",price:"توافقی",phone:"09171234567",loc:"نورآباد ممسنی",img:null,date:new Date().toISOString()},
+      {id:2,title:"اجاره تراکتور با راننده",cat:"tractor",desc:"کار شخم و دیسک — روزانه یا ساعتی",price:"توافقی",phone:"09179876543",loc:"بابامنیر",img:null,date:new Date().toISOString()},
+      {id:3,title:"جستجوی کارگر فصلی برای برداشت",cat:"labor",desc:"نیاز به ۲ نفر برای برداشت — پرداخت روزانه",price:"",phone:"09171112233",loc:"ماهور میلاتی",img:null,date:new Date().toISOString()}
+    ];
+    localStorage.setItem("babamenir_ads", JSON.stringify(ads));
+  }
+  // دسته‌ها
+  document.getElementById("ad-categories").innerHTML = AD_CATEGORIES.map(c=>
+    `<div class="cat-card" data-cat="${c.id}" onclick="filterByCat('${c.id}')"><div class="cico">${c.icon}</div><div class="clabel">${c.name}</div></div>`
+  ).join("");
+  const sel = document.getElementById("filter-cat");
+  const adCat = document.getElementById("ad-cat");
+  AD_CATEGORIES.forEach(c=>{
+    sel.innerHTML += `<option value="${c.id}">${c.icon} ${c.name}</option>`;
+    adCat.innerHTML += `<option value="${c.id}">${c.icon} ${c.name}</option>`;
+  });
+}
+
+function filterByCat(id){
+  currentAdCat = currentAdCat===id ? "" : id;
+  document.querySelectorAll(".cat-card").forEach(el=>el.classList.toggle("active", el.dataset.cat===currentAdCat));
+  document.getElementById("filter-cat").value = currentAdCat;
+  renderAdsFromSB();
+}
+
+function renderAds(){
+  const filter = document.getElementById("filter-cat").value || currentAdCat;
+  let list = ads.slice().reverse();
+  if(filter) list = list.filter(a=>a.cat===filter);
+  const box = document.getElementById("ads-list");
+  if(list.length===0){
+    box.innerHTML = `<div class="empty-state">هنوز آگهی‌ای در این دسته نیست.<br>اولین نفر باشید و آگهی ثبت کنید.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(a=>{
+    const cat = AD_CATEGORIES.find(c=>c.id===a.cat);
+    const priceTxt = a.price ? escapeHtml(a.price)+" تومان" : "توافقی";
+    const safePhone = normalizePhone(a.phone);
+    const imgHtml = (a.img && String(a.img).startsWith("data:image/"))
+      ? `<img src="${a.img}" alt="" loading="lazy">`
+      : `<div style="width:110px;height:90px;background:#e8f5e9;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:2rem">${cat?.icon||"📦"}</div>`;
+    return `<div class="ad-card">
+      ${imgHtml}
+      <div class="ad-body">
+        <div class="ad-title">${escapeHtml(a.title)}</div>
+        <div class="ad-price">${priceTxt}</div>
+        <div class="ad-meta">${cat?.icon||""} ${escapeHtml(cat?.name||"")} · ${escapeHtml(a.loc||"—")} · ${new Date(a.date).toLocaleDateString("fa-IR")}</div>
+        <div class="ad-desc">${escapeHtml(a.desc||"")}</div>
+        <div class="ad-actions">
+          <a class="btn-call" href="tel:${escapeHtml(safePhone)}">📞 تماس</a>
+          <a class="btn-wa" href="https://wa.me/98${escapeHtml(safePhone.replace(/^0/,""))}" target="_blank" rel="noopener noreferrer">واتساپ</a>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function togglePostForm(){
+  const f = document.getElementById("post-form");
+  f.style.display = f.style.display==="none" ? "block" : "none";
+}
+
+async function submitAd() {
+  try {
+    if (!sbUser) { showAuthModal(); alert("برای ثبت آگهی ابتدا وارد شوید."); return; }
+    const title = sanitizeText(document.getElementById("ad-title").value, 80);
+    const cat = sanitizeText(document.getElementById("ad-cat").value, 30);
+    const desc = sanitizeText(document.getElementById("ad-desc").value, 500);
+    const price = sanitizeText(document.getElementById("ad-price").value, 30);
+    const phoneRaw = document.getElementById("ad-phone").value;
+    const loc = sanitizeText(document.getElementById("ad-loc").value, 60);
+    const file = document.getElementById("ad-img").files[0];
+    if (!title || !cat || !phoneRaw) { alert("عنوان، دسته و شماره تماس الزامی است."); return; }
+    if (!isValidPhone(phoneRaw)) { alert("شماره موبایل معتبر وارد کنید (09xxxxxxxxx)"); return; }
+    if (file && file.size > 2.5*1024*1024) { alert("حجم عکس حداکثر ۲.۵ مگابایت"); return; }
+    if (file && !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) { alert("فقط JPG، PNG یا WEBP"); return; }
+    const validCats = AD_CATEGORIES.map(c => c.id);
+    if (!validCats.includes(cat)) { alert("دسته نامعتبر"); return; }
+    await createAdSB({
+      title, category: cat, description: desc, price,
+      phone: normalizePhone(phoneRaw), location: loc, file: file || null
+    });
+    document.getElementById("ad-title").value = "";
+    document.getElementById("ad-desc").value = "";
+    document.getElementById("ad-price").value = "";
+    document.getElementById("ad-phone").value = "";
+    document.getElementById("ad-loc").value = "";
+    document.getElementById("ad-img").value = "";
+    togglePostForm();
+    renderAdsFromSB();
+    alert("✅ آگهی ثبت شد و برای همه نمایش داده می‌شود.");
+  } catch (e) {
+    alert("خطا: " + (e.message || e));
+    console.error(e);
+  }
+}
+
+/* ===================== گالری ماهور ===================== */
+function initGallery(){
+  photos = limitPhotos(safeJsonParse(localStorage.getItem("babamenir_photos"), []));
+}
+
+function toggleGalForm(){
+  const f = document.getElementById("gal-form");
+  f.style.display = f.style.display==="none" ? "block" : "none";
+}
+
+
+async function submitPhoto() {
+  try {
+    if (!sbUser) { showAuthModal(); alert("برای ارسال عکس ابتدا وارد شوید."); return; }
+    const title = sanitizeText(document.getElementById("gal-title").value, 80);
+    const desc = sanitizeText(document.getElementById("gal-desc").value, 300);
+    const file = document.getElementById("gal-img").files[0];
+    if (!title || !file) { alert("عنوان و عکس الزامی است."); return; }
+    if (file.size > 2.5*1024*1024) { alert("حجم عکس حداکثر ۲.۵ مگابایت"); return; }
+    await uploadPhotoSB({ title, description: desc, file });
+    document.getElementById("gal-title").value = "";
+    document.getElementById("gal-desc").value = "";
+    document.getElementById("gal-img").value = "";
+    toggleGalForm();
+    renderGalleryFromSB();
+    alert("✅ عکس در گالری ماهور ثبت شد.");
+  } catch (e) {
+    alert("خطا: " + (e.message || e));
+    console.error(e);
+  }
+}
+
+async function renderAdsFromSB() {
+  const filter = document.getElementById("filter-cat")?.value || currentAdCat || "";
+  const box = document.getElementById("ads-list");
+  if (!box) return;
+  box.innerHTML = '<div class="empty-state">در حال بارگذاری آگهی‌ها...</div>';
+  try {
+    const list = await fetchAdsSB(filter || null);
+    if (!list.length) {
+      box.innerHTML = '<div class="empty-state">هنوز آگهی‌ای ثبت نشده.<br>اولین نفر باشید.</div>';
+      return;
+    }
+    box.innerHTML = list.map(a => {
+      const cat = AD_CATEGORIES.find(c => c.id === a.category);
+      const imgUrl = adImageUrl(a.image_path);
+      const imgHtml = imgUrl
+        ? '<img src="'+imgUrl+'" alt="" loading="lazy">'
+        : '<div style="width:110px;height:90px;background:#e8f5e9;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:2rem">'+(cat?.icon||"📦")+'</div>';
+      const priceTxt = a.price ? escapeHtml(String(a.price)) : "توافقی";
+      const phone = normalizePhone(a.phone || "");
+      return '<div class="ad-card">'+imgHtml+'<div class="ad-body">'+
+        '<div class="ad-title">'+escapeHtml(a.title)+'</div>'+
+        '<div class="ad-price">'+priceTxt+'</div>'+
+        '<div class="ad-meta">'+(cat?.icon||"")+' '+escapeHtml(cat?.name||"")+' · '+escapeHtml(a.location||"—")+' · '+new Date(a.created_at).toLocaleDateString("fa-IR")+'</div>'+
+        '<div class="ad-desc">'+escapeHtml(a.description||"")+'</div>'+
+        '<div class="ad-actions">'+
+        '<a class="btn-call" href="tel:'+escapeHtml(phone)+'">📞 تماس</a>'+
+        '<a class="btn-wa" href="https://wa.me/98'+escapeHtml(phone.replace(/^0/,""))+'" target="_blank" rel="noopener noreferrer">واتساپ</a>'+
+        '</div></div></div>';
+    }).join("");
+  } catch (e) {
+    box.innerHTML = '<div class="empty-state">خطا در دریافت آگهی‌ها</div>';
+    console.error(e);
+  }
+}
+
+async function renderGalleryFromSB() {
+  const box = document.getElementById("gallery-list");
+  if (!box) return;
+  box.innerHTML = '<div class="empty-state" style="grid-column:1/-1">در حال بارگذاری...</div>';
+  try {
+    const list = await fetchPhotosSB();
+    if (!list.length) {
+      box.innerHTML = '<div class="empty-state" style="grid-column:1/-1">هنوز عکسی ثبت نشده.</div>';
+      return;
+    }
+    box.innerHTML = list.map(p => {
+      const imgUrl = galleryImageUrl(p.image_path) || "";
+      return '<div class="gal-card"><img src="'+imgUrl+'" alt="'+escapeHtml(p.title)+'" loading="lazy">'+
+        '<div class="gal-info"><div class="gal-title">'+escapeHtml(p.title)+'</div>'+
+        '<div class="gal-meta">'+new Date(p.created_at).toLocaleDateString("fa-IR")+'</div>'+
+        '<div class="gal-likes">❤️ '+(p.likes_count||0)+'</div></div></div>';
+    }).join("");
+  } catch (e) {
+    box.innerHTML = '<div class="empty-state" style="grid-column:1/-1">خطا در بارگذاری گالری</div>';
+  }
+}
+
+/* ===================== MAPS (same as before) ===================== */
+function initFarmMap(){
+  if(farmMap){ setTimeout(()=>farmMap.invalidateSize(),200); return; }
+  farmMap = L.map("farm-map",{maxZoom:22,minZoom:5}).setView([30.07,51.52],15);
+  osmLayerFarm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19});
+  satLayerFarm = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19});
+  satLayerFarm.addTo(farmMap); farmSat=true;
+  if(currentUser?.farm){ farmLatLng=currentUser.farm; placePin(farmLatLng.lat,farmLatLng.lng); }
+  farmMap.on("click",e=>{ placePin(e.latlng.lat,e.latlng.lng); saveFarmLocation(e.latlng.lat,e.latlng.lng); });
+  setTimeout(()=>farmMap.invalidateSize(),300);
+}
+function placePin(lat,lng){
+  if(farmMarker) farmMap.removeLayer(farmMarker);
+  farmMarker = L.marker([lat,lng]).addTo(farmMap).bindPopup("📌 مزرعه شما").openPopup();
+  farmMap.setView([lat,lng],17); farmLatLng={lat,lng};
+  document.getElementById("farm-status").innerHTML=`<strong>موقعیت:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+}
+function saveFarmLocation(lat,lng){
+  if(!currentUser) currentUser={name:"مهمان",lands:[],farm:null};
+  currentUser.farm={lat,lng,savedAt:new Date().toISOString()};
+  localStorage.setItem("babamenir_user",JSON.stringify(currentUser));
+}
+function clearFarmPin(){
+  if(farmMarker){farmMap.removeLayer(farmMarker);farmMarker=null;}
+  farmLatLng=null;
+  if(currentUser){currentUser.farm=null;localStorage.setItem("babamenir_user",JSON.stringify(currentUser));}
+  document.getElementById("farm-status").textContent="علامت پاک شد.";
+}
+function toggleFarmSat(){
+  if(!farmMap) return;
+  if(farmSat){farmMap.removeLayer(satLayerFarm);osmLayerFarm.addTo(farmMap);}
+  else{farmMap.removeLayer(osmLayerFarm);satLayerFarm.addTo(farmMap);}
+  farmSat=!farmSat;
+}
+function locateMe(){
+  if(!navigator.geolocation) return alert("پشتیبانی نمی‌شود");
+  navigator.geolocation.getCurrentPosition(pos=>{placePin(pos.coords.latitude,pos.coords.longitude);saveFarmLocation(pos.coords.latitude,pos.coords.longitude);});
+}
+function openGoogleEarth(){
+  const lat=farmLatLng?.lat||30.07, lng=farmLatLng?.lng||51.52;
+  window.open(`https://earth.google.com/web/@${lat},${lng},800a,500d,35y,0h,0t,0r`,"_blank");
+}
+
+function initMappingMap(){
+  if(mappingMap){setTimeout(()=>mappingMap.invalidateSize(),200);return;}
+  mappingMap=L.map("mapping-map",{maxZoom:22,minZoom:5,doubleClickZoom:false}).setView([30.07,51.52],16);
+  osmLayerMap=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19});
+  satLayerMap=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19});
+  satLayerMap.addTo(mappingMap); mappingSat=true;
+  drawnItems=new L.FeatureGroup(); mappingMap.addLayer(drawnItems);
+  drawControl=new L.Control.Draw({
+    position:"topright",
+    draw:{polygon:{allowIntersection:false,showArea:true,shapeOptions:{color:"#1b5e20",weight:3,fillOpacity:0.25}},polyline:false,rectangle:false,circle:false,circlemarker:false,marker:false},
+    edit:{featureGroup:drawnItems,remove:true}
+  });
+  mappingMap.addControl(drawControl);
+  mappingMap.on(L.Draw.Event.CREATED,e=>{drawnItems.addLayer(e.layer);currentDrawnLayer=e.layer;updateAreaAndCoords(e.layer);});
+  mappingMap.on(L.Draw.Event.EDITED,e=>{e.layers.eachLayer(l=>updateAreaAndCoords(l));});
+  mappingMap.on(L.Draw.Event.DELETED,()=>{document.getElementById("area-info").textContent="";document.getElementById("coords-preview").textContent="";});
+  renderSavedLands();
+  setTimeout(()=>mappingMap.invalidateSize(),300);
+}
+function startPolygonDraw(){ if(!mappingMap||!drawControl) return; new L.Draw.Polygon(mappingMap,drawControl.options.draw.polygon).enable(); }
+
+function locateMeOnMapping(){
+  if(!navigator.geolocation){
+    alert("موقعیت‌یابی در این دستگاه پشتیبانی نمی‌شود.");
+    return;
+  }
+  const status = document.getElementById("mapping-status");
+  if(status) status.innerHTML = "⏳ در حال پیدا کردن موقعیت شما...";
+  navigator.geolocation.getCurrentPosition(
+    function(pos){
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      if(!mappingMap){
+        initMappingMap();
+        setTimeout(function(){ locateMeOnMapping(); }, 400);
+        return;
+      }
+      // نشانگر موقت روی موقعیت فعلی
+      if(window._mappingLocateMarker){
+        mappingMap.removeLayer(window._mappingLocateMarker);
+      }
+      window._mappingLocateMarker = L.marker([lat, lng], {
+        title: "موقعیت فعلی شما"
+      }).addTo(mappingMap).bindPopup("📍 شما اینجا هستید<br>حالا حدود زمین را ترسیم کنید").openPopup();
+      mappingMap.setView([lat, lng], 18);
+      if(status){
+        status.innerHTML = "✅ روی موقعیت فعلی شما قرار گرفتید (زوم ۱۸).<br>الان «شروع ترسیم» را بزنید و گوشه‌های زمین را یکی‌یکی علامت بزنید.";
+      }
+    },
+    function(err){
+      let msg = "نتوانستیم موقعیت را بگیریم. ";
+      if(err.code === 1) msg += "اجازه دسترسی به موقعیت را در مرورگر فعال کنید.";
+      else if(err.code === 2) msg += "سیگنال GPS در دسترس نیست. در فضای باز امتحان کنید.";
+      else if(err.code === 3) msg += "زمان تمام شد. دوباره تلاش کنید.";
+      else msg += err.message || "";
+      alert(msg);
+      if(status) status.textContent = msg;
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+  );
+}
+
+function deleteLastShape(){ const layers=drawnItems.getLayers(); if(layers.length) drawnItems.removeLayer(layers[layers.length-1]); document.getElementById("area-info").textContent=""; document.getElementById("coords-preview").textContent=""; }
+function clearAllShapes(){ drawnItems.clearLayers(); document.getElementById("area-info").textContent=""; document.getElementById("coords-preview").textContent=""; }
+function toggleMappingSat(){
+  if(!mappingMap) return;
+  if(mappingSat){mappingMap.removeLayer(satLayerMap);osmLayerMap.addTo(mappingMap);}
+  else{mappingMap.removeLayer(osmLayerMap);satLayerMap.addTo(mappingMap);}
+  mappingSat=!mappingSat;
+}
+function updateAreaAndCoords(layer){
+  if(!layer?.getLatLngs) return;
+  const latlngs=layer.getLatLngs()[0]; if(!latlngs||latlngs.length<3) return;
+  let area=0; try{area=L.GeometryUtil.geodesicArea(latlngs);}catch(e){}
+  document.getElementById("area-info").innerHTML=`📐 مساحت: <strong>${(area/10000).toFixed(3)} هکتار</strong> (${Math.round(area)} م²)`;
+  document.getElementById("coords-preview").textContent=latlngs.map((p,i)=>`${i+1}. ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`).join("\n");
+  currentDrawnLayer=layer;
+}
+function saveCurrentLand(){
+  if(!currentDrawnLayer){alert("ابتدا پلیگون ترسیم کنید.");return;}
+  const name=document.getElementById("land-name").value.trim()||"زمین";
+  const village=document.getElementById("mapping-village").value;
+  const latlngs=currentDrawnLayer.getLatLngs()[0];
+  let area=0; try{area=L.GeometryUtil.geodesicArea(latlngs);}catch(e){}
+  if(!currentUser) currentUser={name:"مهمان",lands:[],farm:null};
+  if(!currentUser.lands) currentUser.lands=[];
+  currentUser.lands.push({name,village,coords:latlngs.map(p=>[p.lat,p.lng]),areaM2:Math.round(area),areaHa:+(area/10000).toFixed(3),savedAt:new Date().toISOString()});
+  localStorage.setItem("babamenir_user",JSON.stringify(currentUser));
+  renderSavedLands();
+  document.getElementById("mapping-status").innerHTML=`✅ «${name}» ذخیره شد.`;
+}
+function renderSavedLands(){
+  const box=document.getElementById("saved-lands");
+  if(!currentUser?.lands?.length){box.innerHTML="<p style='color:var(--muted);font-size:.88rem'>زمینی ذخیره نشده.</p>";return;}
+  box.innerHTML="<h4 style='color:var(--primary);margin-bottom:8px'>زمین‌های ذخیره‌شده</h4>"+currentUser.lands.map((l,i)=>
+    `<div class="land-card"><h4>${l.name} — ${l.village}</h4><div>${l.areaHa} هکتار</div>
+    <button class="btn-danger" style="margin-top:6px" onclick="currentUser.lands.splice(${i},1);localStorage.setItem('babamenir_user',JSON.stringify(currentUser));renderSavedLands()">حذف</button></div>`).join("");
+}
+function exportPDF(){
+  if(!currentDrawnLayer){alert("ابتدا پلیگون ترسیم کنید.");return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  const name=document.getElementById("land-name").value.trim()||"زمین";
+  const village=document.getElementById("mapping-village").value;
+  const latlngs=currentDrawnLayer.getLatLngs()[0];
+  let area=0; try{area=L.GeometryUtil.geodesicArea(latlngs);}catch(e){}
+  doc.setFontSize(14); doc.text("Farm Boundary - Babamenir",105,20,{align:"center"});
+  doc.setFontSize(11); doc.text(`Name: ${name}`,20,35); doc.text(`Village: ${village}`,20,43);
+  doc.text(`Area: ${(area/10000).toFixed(3)} ha`,20,51);
+  doc.text("Coordinates:",20,65);
+  let y=73; latlngs.forEach((p,i)=>{doc.text(`${i+1}. ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`,25,y); y+=7;});
+  doc.save(`farm_${Date.now()}.pdf`);
+}
+</script>
+</body>
+</html>
