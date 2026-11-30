@@ -12,34 +12,34 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/leaflet-geometryutil@0.10.3/src/leaflet.geometryutil.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{--primary:#1b5e20;--primary-light:#2e7d32;--gold:#f9a825;--bg:#0a1f0c;--card:rgba(255,255,255,0.95);--text:#1a211a;--muted:#5c6b5c}
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;font-family:'Vazirmatn',Tahoma,sans-serif}
-body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
-#bg-layer{position:fixed;inset:0;z-index:0;background:linear-gradient(160deg,#0d2818 0%,#1a3c24 40%,#0a1f0c 100%)}
-#bg-layer::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(46,125,50,.22),transparent 60%)}
-.screen{display:none;position:relative;z-index:10;min-height:100vh}
-.screen.active{display:block}
-#landing{display:flex;flex-direction:column;align-items:center;padding:18px 12px 70px;text-align:center}
-#landing h1{color:#fff;font-size:clamp(1.35rem,4vw,2.1rem);margin:8px 0 4px;text-shadow:0 4px 16px rgba(0,0,0,.5)}
-#landing p.sub{color:rgba(255,255,255,.88);font-size:.92rem;margin-bottom:16px;max-width:520px}
+< script  src = " https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js " > </script>
+< script  src = " https://cdn.jsdelivr.net/npm/leaflet-geometryutil@0.10.3/src/leaflet.geometryutil.min.js " > </script>
+< script  src = " https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js " > </script>
+< script  src = " https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2 " > </script>
+< سبک >
+:root{--primary:#1b5e20;--primary-light:#2e7d32;--gold:#f9a825;--bg:#0a1f0c;--card:rgba(255,255,255,0.95);--text:#1a211a;--muted:#5c6b5c}root{--primary:#1b5e20;--primary-light:#2e7d32;--gold:#f9a825;--bg:#0a1f0c;--card:rgba(255,255,255,0.95);--text:#1a211a;--muted:#5c6b5c}
+*{margin:0;padding:0;box-sizing:border-box}{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'Vazirmatn',Tahoma,sans-serif},body{height:100%;font-family:'Vazirmatn',Tahoma,sans-serif}
+body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
+#bg-layer{position:fixed;inset:0;z-index:0;background:linear-gradient(160deg,#0d2818 0%,#1a3c24 40%,#0a1f0c 100%)}bg-layer{position:fixed;inset:0;z-index:0;background:linear-gradient(160deg,#0d2818 0%,#1a3c24 40%,#0a1f0c 100%)}
+#bg-layer::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(46,125,50,.22),transparent 60%)}bg-layer::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(46,125,50,.22),transparent 60%)}
+.screen{display:none;position:relative;z-index:10;min-height:100vh}screen{display:none;position:relative;z-index:10;min-height:100vh}
+‎.screen.active{display:block}‎‏ (نمایشگر:بلوک)screen.active{display:block}
+#landing{display:flex;flex-direction:column;align-items:center;padding:18px 12px 70px;text-align:center}landing{display:flex;flex-direction:column;align-items:center;padding:18px 12px 70px;text-align:center}
+#landing h1{color:#fff;font-size:clamp(1.35rem,4vw,2.1rem);margin:8px 0 4px;text-shadow:0 4px 16px rgba(0,0,0,.5)}landing h1{color:#fff;font-size:clamp(1.35rem,4vw,2.1rem);margin:8px 0 4px;text-shadow:0 4px 16px rgba(0,0,0,.5)}
+#landing p.sub{color:rgba(255,255,255,.88);font-size:.92rem;margin-bottom:16px;max-width:520px}landing p.sub{color:rgba(255,255,255,.88);font-size:.92rem;margin-bottom:16px;max-width:520px}
 
-.weather-hero{width:100%;max-width:460px;background:rgba(255,255,255,0.12);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.22);border-radius:24px;padding:16px;margin-bottom:24px;box-shadow:0 16px 40px rgba(0,0,0,0.3)}
-.weather-hero .loc{font-size:.88rem;color:rgba(255,255,255,0.9);margin-bottom:4px}
-.weather-hero .temp-big{font-size:3rem;font-weight:800;color:#fff;line-height:1}
-.weather-hero .desc{font-size:1rem;color:#fff;font-weight:600;margin:2px 0 8px}
-.weather-hero .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,0.2);border-radius:12px;padding:8px 4px}
-.weather-hero .m-item{text-align:center;color:#fff}
-.weather-hero .m-item .v{font-size:1rem;font-weight:700}
-.weather-hero .m-item .l{font-size:.68rem;opacity:.85}
-.weather-hero .extra-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
-.weather-hero .ex-item{background:rgba(255,255,255,0.1);border-radius:8px;padding:5px 3px;text-align:center;color:#fff;font-size:.7rem}
-.weather-hero .ex-item .ev{font-weight:700;font-size:.85rem;display:block}
+.weather-hero{width:100%;max-width:460px;background:rgba(255,255,255,0.12);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.22);border-radius:24px;padding:16px;margin-bottom:24px;box-shadow:0 16px 40px rgba(0,0,0,0.3)}weather-hero{width:100%;max-width:460px;background:rgba(255,255,255,0.12);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.22);border-radius:24px;padding:16px;margin-bottom:24px;box-shadow:0 16px 40px rgba(0,0,0,0.3)}
+.weather-hero .loc{font-size:.88rem;color:rgba(255,255,255,0.9);margin-bottom:4px}weather-hero .loc{font-size:.88rem;color:rgba(255,255,255,0.9);margin-bottom:4px}
+.weather-hero .temp-big{font-size:3rem;font-weight:800;color:#fff;line-height:1}weather-hero .temp-big{font-size:3rem;font-weight:800;color:#fff;line-height:1}
+.weather-hero .desc{font-size:1rem;color:#fff;font-weight:600;margin:2px 0 8px}weather-hero .desc{font-size:1rem;color:#fff;font-weight:600;margin:2px 0 8px}
+.weather-hero .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,0.2);border-radius:12px;padding:8px 4px}weather-hero .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,0.2);border-radius:12px;padding:8px 4px}
+.weather-hero .m-item{text-align:center;color:#fff}weather-hero .m-item{text-align:center;color:#fff}
+‎.weather-hero .m-item .v{font-size:1rem;font-weight:700}‎‏weather-hero .m-item .v{font-size:1rem;font-weight:700}
+‎.weather-hero .m-item .l{font-size:.68rem;opacity:.85}‎‏weather-hero .m-item .l{font-size:.68rem;opacity:.85}
+.weather-hero .extra-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}weather-hero .extra-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.weather-hero .ex-item{background:rgba(255,255,255,0.1);border-radius:8px;padding:5px 3px;text-align:center;color:#fff;font-size:.7rem}weather-hero .ex-item{background:rgba(255,255,255,0.1);border-radius:8px;padding:5px 3px;text-align:center;color:#fff;font-size:.7rem}
+‎.weather-hero .ex-item .ev{font-weight:700;font-size:.85rem;display:block}‎‏weather-hero .ex-item .ev{font-weight:700;font-size:.85rem;display:block}
 
 .icon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:14px;max-width:960px;width:100%}
 .icon-card{background:rgba(255,255,255,0.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.18);border-radius:18px;padding:14px 8px 10px;cursor:pointer;transition:all .25s;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -48,42 +48,42 @@ body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
 .icon-card .label{color:#fff;font-weight:700;font-size:.84rem;text-shadow:0 2px 5px rgba(0,0,0,.45)}
 .icon-card .sub{color:rgba(255,255,255,.7);font-size:.68rem}
 
-#dashboard{padding-bottom:90px}
+#داشبورد{padding-bottom:90px}
 .top-bar{background:rgba(27,94,32,.96);backdrop-filter:blur(10px);color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;z-index:100;box-shadow:0 3px 16px rgba(0,0,0,.25)}
 .top-bar .user-info{font-size:.84rem}
 .top-bar .nav-btns{display:flex;gap:4px;flex-wrap:wrap}
-.top-bar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;padding:5px 10px;border-radius:999px;font-family:inherit;font-size:.78rem;cursor:pointer}
-.top-bar button:hover,.top-bar button.active{background:#fff;color:var(--primary)}
-.container{max-width:1100px;margin:0 auto;padding:14px 10px}
+دکمه‌ی نوار بالا {background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;padding:5px 10px;border-radius:999px;font-family:inherit;font-size:.78rem;cursor:pointer}
+دکمه‌ی بالای نوار: شناور، دکمه‌ی بالای نوار.active{background:#fff;color:var(--primary)}
+.container{حداکثر عرض: ۱۱۰۰ پیکسل؛حاشیه: ۰ خودکار؛پدینگ: ۱۴ پیکسل ۱۰ پیکسل}
 .welcome-section{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 6px 22px rgba(0,0,0,.1)}
 .section-title{color:#fff;font-size:1.15rem;font-weight:700;margin:20px 0 12px;text-shadow:0 2px 6px rgba(0,0,0,.4)}
 .content-sec{display:none}.content-sec.active{display:block}
 .w-metric{background:linear-gradient(145deg,#e8f5e9,#f1f8e9);border-radius:10px;padding:10px 6px;text-align:center;border:1px solid #c8e6c9}
 .w-metric .val{font-size:1.15rem;font-weight:800;color:var(--primary)}
-.w-metric .lbl{font-size:.7rem;color:var(--muted)}
+‎.w-metric .lbl{font-size:.7rem;color:var(--muted)}‎‏
 .weather-current{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px;margin:10px 0}
 
-.news-list,.agri-list{background:var(--card);border-radius:14px;padding:14px;margin-bottom:16px;max-height:400px;overflow-y:auto}
-.news-item{padding:10px 0;border-bottom:1px solid #eee;cursor:pointer}
-.news-item .title{font-weight:700;color:var(--primary);font-size:.92rem}
-.news-item .summary{font-size:.8rem;color:var(--muted);margin-top:2px}
-.news-item .source{font-size:.7rem;color:#888;margin-top:3px}
+‎.news-list,.agri-list{background:var(--card);border-radius:14px;padding:14px;margin-bottom:16px;max-height:400px;overflow-y:auto}‎
+‎.news-item{padding:10px 0;border-bottom:1px solid #eee;cursor:pointer}‎‏
+‎.news-item.title{font-weight:700;color:var(--primary);font-size:.92rem}‎‏
+‎.news-item.summary{font-size:.8rem;color:var(--muted);margin-top:2px}‎‏
+‎.news-item .source{font-size:.7rem;color:#888;margin-top:3px}‎‏ (این کد شامل یک سری تنظیمات است و نیازی به ترجمه ندارد.)
 
-#map-section,#mapping-section{background:var(--card);border-radius:16px;padding:14px;margin-bottom:16px}
-#farm-map,#mapping-map{height:480px;border-radius:12px;border:2px solid #c8e6c9}
+#نقشه-بخش،#نگاشت-بخش{background:var(--card);border-radius:16px;padding:14px;margin-bottom:16px}
+#نقشه-مزرعه،#نقشه-نگاشت{height:480px;border-radius:12px;border:2px solid #c8e6c9}
 .map-controls{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
 .map-controls button{padding:8px 12px;border-radius:9px;border:none;background:var(--primary);color:#fff;font-family:inherit;font-size:.82rem;cursor:pointer}
-.map-controls button.secondary{background:#1565c0}
+دکمه‌ی .map-controls.secondary{background:#1565c0}
 .map-controls button.danger{background:#c62828}
 .map-controls button.gold{background:#f9a825;color:#1a211a}
-.farm-info,.mapping-info{background:#e8f5e9;border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem;line-height:1.65}
+‎.farm-info,.mapping-info{background:#e8f5e9;border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem;line-height:1.65}‎‏
 .land-card{background:#f1f8e9;border:1px solid #c8e6c9;border-radius:10px;padding:11px;margin-bottom:8px}
 .land-card h4{color:var(--primary);margin-bottom:3px;font-size:.95rem}
 
 /* ===== آگهی‌ها (شبیه دیوار) ===== */
 .cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:16px}
 .cat-card{background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:.2s;box-shadow:0 3px 12px rgba(0,0,0,.08)}
-.cat-card:hover,.cat-card.active{border-color:var(--primary);transform:translateY(-3px)}
+‎.cat-card:hover,.cat-card.active{border-color:var(--primary);transform:translateY(-3px)}‎
 .cat-card .cico{font-size:1.8rem;margin-bottom:4px}
 .cat-card .clabel{font-size:.8rem;font-weight:700;color:var(--primary)}
 .ad-card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;gap:12px;flex-wrap:wrap}
@@ -98,11 +98,11 @@ body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
 .btn-wa{background:#25d366;color:#fff;border:none;padding:8px 14px;border-radius:9px;font-family:inherit;font-size:.84rem;cursor:pointer;text-decoration:none}
 .btn-main{width:100%;padding:12px;background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;border:none;border-radius:11px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer}
 .btn-secondary{padding:9px 14px;border-radius:9px;border:none;background:#1565c0;color:#fff;font-family:inherit;font-size:.84rem;cursor:pointer}
-.btn-danger{padding:8px 12px;border-radius:8px;border:none;background:#c62828;color:#fff;font-family:inherit;font-size:.8rem;cursor:pointer}
+‎.btn-danger{padding:8px 12px;border-radius:8px;border:none;background:#c62828;color:#fff;font-family:inherit;font-size:.8rem;cursor:pointer}‎‏
 .form-group{margin-bottom:11px}
-.form-group label{display:block;font-size:.84rem;font-weight:600;margin-bottom:3px;color:var(--primary)}
-.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:9px;font-family:inherit;font-size:.9rem}
-.form-group textarea{min-height:80px;resize:vertical}
+برچسب گروه فرم .display:block;font-size:.84rem;font-weight:600;margin-bottom:3px;color:var(--primary)}
+ورودی فرم-گروه، انتخاب فرم-گروه، انتخاب متن فرم-گروه {عرض: ۱۰۰٪؛ حاشیه: ۱۰ پیکسل ۱۲ پیکسل؛ حاشیه: ۱.۵ پیکسل solid #ddd؛ شعاع حاشیه: ۹ پیکسل؛ اندازه فونت خانواده: ارث بری؛ اندازه فونت: .۹rem}
+.form-group textarea{حداقل ارتفاع: ۸۰ پیکسل؛ تغییر اندازه: عمودی}
 .post-form{background:var(--card);border-radius:16px;padding:16px;margin-bottom:18px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
 .filter-bar select{padding:8px 12px;border-radius:9px;border:1.5px solid #c8e6c9;font-family:inherit}
