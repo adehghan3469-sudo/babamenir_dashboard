@@ -822,6 +822,7 @@ const SUCCESS_STORIES = [
 /* ===================== STATE ===================== */
 let currentUser = null;
 let farmMap=null, mappingMap=null, farmMarker=null, farmLatLng=null;
+let referenceBoundaryFarm=null, referenceBoundaryMapping=null, farmSavedLandsLayer=null, savedLandsLayer=null;
 let farmSat=true, mappingSat=true, drawnItems=null, drawControl=null, currentDrawnLayer=null;
 let satLayerFarm, osmLayerFarm, satFallbackFarm, osmLayerMap, satLayerMap, satFallbackMap, imageryLabelsFarm, imageryLabelsMap, farmLayerControl, mappingLayerControl;
 let ads = [], photos = [];
@@ -1214,6 +1215,41 @@ function addImageryErrorFallback(map,primary,fallback,statusId,layerControl){
     if(statusId){const el=document.getElementById(statusId);if(el)el.textContent='سرویس تصویر ماهواره‌ای اصلی پاسخ نداد؛ سرویس جایگزین فعال شد.';}
   });
 }
+function boundaryStyle(){return {color:'#ffca28',weight:4,opacity:1,fillColor:'#66bb6a',fillOpacity:0.22,dashArray:'8 5'};}
+function addReferenceBoundary(map, targetLayer, statusId){
+  fetch('./land_points_utm39n.geojson',{cache:'no-store'})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(data=>{
+      const layer=L.geoJSON(data,{style:boundaryStyle,onEachFeature:(feature,l)=>{
+        const name=feature.properties?.name||'زمین ثبت‌شده';
+        l.bindPopup('<strong>'+escapeHtml(name)+'</strong><br>مرز واردشده از فایل مختصات');
+      }});
+      layer.addTo(targetLayer);
+      const bounds=layer.getBounds();
+      if(bounds.isValid()) map.fitBounds(bounds.pad(0.18),{maxZoom:18});
+      const status=document.getElementById(statusId);
+      if(status && statusId==='farm-status') status.innerHTML='✅ مرز زمین از فایل مختصات بارگذاری شد. برای دیدن محدوده روی خط زرد بزنید.';
+      if(status && statusId==='mapping-status') status.innerHTML='✅ مرز زمین از فایل land_points_utm39n.csv روی نقشه نمایش داده شد. می‌توانید آن را مبنا قرار داده و زمین جدید ترسیم کنید.';
+    })
+    .catch(err=>{
+      console.error('Boundary GeoJSON load failed:',err);
+      const status=document.getElementById(statusId);
+      if(status) status.textContent='فایل مرز زمین بارگذاری نشد؛ بررسی کنید land_points_utm39n.geojson کنار index.html در مخزن باشد.';
+    });
+}
+function drawStoredLands(map, group){
+  if(!group) return;
+  group.clearLayers();
+  const lands=currentUser?.lands||[];
+  lands.forEach((land,i)=>{
+    const coords=Array.isArray(land.coords)?land.coords:[];
+    if(coords.length<3) return;
+    const layer=L.polygon(coords,{color:'#00acc1',weight:3,fillColor:'#26c6da',fillOpacity:.2});
+    layer.bindPopup('<strong>'+escapeHtml(land.name||'زمین ذخیره‌شده')+'</strong><br>'+escapeHtml(land.village||'')+'<br>'+(Number(land.areaHa)||0)+' هکتار');
+    layer.addTo(group);
+  });
+}
+
 function initFarmMap(){
   if(farmMap){ setTimeout(()=>farmMap.invalidateSize(),200); return; }
   farmMap = L.map("farm-map",{maxZoom:22,minZoom:5}).setView([30.07,51.52],15);
@@ -1221,9 +1257,14 @@ function initFarmMap(){
   satLayerFarm = makeSatelliteTileLayer(true); satFallbackFarm = makeSatelliteTileLayer(false);
   imageryLabelsFarm=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19,opacity:.9,attribution:'Labels © Esri'});
   satLayerFarm.addTo(farmMap); farmSat=true;
+  referenceBoundaryFarm=L.layerGroup().addTo(farmMap);
+  farmSavedLandsLayer=L.layerGroup().addTo(farmMap);
+  drawStoredLands(farmMap,farmSavedLandsLayer);
+  addReferenceBoundary(farmMap,referenceBoundaryFarm,'farm-status');
   farmLayerControl=L.control.layers({'🛰️ تصویر ماهواره':satLayerFarm,'🗺️ نقشه جاده‌ها':osmLayerFarm},{'نام‌ها و مرزها':imageryLabelsFarm},{collapsed:false}).addTo(farmMap);
   addImageryErrorFallback(farmMap,satLayerFarm,satFallbackFarm,'farm-status',farmLayerControl);
   if(currentUser?.farm){ farmLatLng=currentUser.farm; placePin(farmLatLng.lat,farmLatLng.lng); }
+  renderSavedLands();
   farmMap.on("click",e=>{ placePin(e.latlng.lat,e.latlng.lng); saveFarmLocation(e.latlng.lat,e.latlng.lng); });
   setTimeout(()=>farmMap.invalidateSize(),300);
 }
@@ -1598,6 +1639,9 @@ function initMappingMap(){
   mappingLayerControl=L.control.layers({'🛰️ تصویر ماهواره':satLayerMap,'🗺️ نقشه جاده‌ها':osmLayerMap},{'نام‌ها و مرزها':imageryLabelsMap},{collapsed:false}).addTo(mappingMap);
   addImageryErrorFallback(mappingMap,satLayerMap,satFallbackMap,'mapping-status',mappingLayerControl);
   drawnItems=new L.FeatureGroup(); mappingMap.addLayer(drawnItems);
+  referenceBoundaryMapping=L.layerGroup().addTo(mappingMap);
+  savedLandsLayer=L.layerGroup().addTo(mappingMap);
+  addReferenceBoundary(mappingMap,referenceBoundaryMapping,'mapping-status');
   drawControl=new L.Control.Draw({
     position:"topright",
     draw:{polygon:{allowIntersection:false,showArea:true,shapeOptions:{color:"#1b5e20",weight:3,fillOpacity:0.25}},polyline:false,rectangle:false,circle:false,circlemarker:false,marker:false},
@@ -1685,11 +1729,21 @@ function saveCurrentLand(){
 }
 function renderSavedLands(){
   const box=document.getElementById("saved-lands");
+  drawStoredLands(mappingMap,savedLandsLayer);
+  drawStoredLands(farmMap,farmSavedLandsLayer);
   if(!currentUser?.lands?.length){box.innerHTML="<p style='color:var(--muted);font-size:.88rem'>زمینی ذخیره نشده.</p>";return;}
-  box.innerHTML="<h4 style='color:var(--primary);margin-bottom:8px'>زمین‌های ذخیره‌شده</h4>"+currentUser.lands.map((l,i)=>
-    `<div class="land-card"><h4>${l.name} — ${l.village}</h4><div>${l.areaHa} هکتار</div>
+  box.innerHTML="<h4 style='color:var(--primary);margin-bottom:8px'>زمین‌های ذخیره‌شده (روی نقشه با رنگ فیروزه‌ای)</h4>"+currentUser.lands.map((l,i)=>
+    `<div class="land-card"><h4>${escapeHtml(l.name||'زمین')} — ${escapeHtml(l.village||'')}</h4><div>${Number(l.areaHa||0)} هکتار</div>
+    <button class="btn-secondary" style="margin-top:6px" onclick="zoomToSavedLand(${i})">نمایش روی نقشه</button>
     <button class="btn-danger" style="margin-top:6px" onclick="currentUser.lands.splice(${i},1);localStorage.setItem('babamenir_user',JSON.stringify(currentUser));renderSavedLands()">حذف</button></div>`).join("");
 }
+function zoomToSavedLand(index){
+  const l=currentUser?.lands?.[index]; if(!l?.coords?.length)return;
+  const map=mappingMap||farmMap; if(!map)return;
+  const bounds=L.latLngBounds(l.coords);
+  if(bounds.isValid()) map.fitBounds(bounds.pad(.15),{maxZoom:18});
+}
+
 function exportPDF(){
   if(!currentDrawnLayer){alert("ابتدا پلیگون ترسیم کنید.");return;}
   const {jsPDF}=window.jspdf;

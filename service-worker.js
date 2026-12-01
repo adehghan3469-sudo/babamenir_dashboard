@@ -1,6 +1,6 @@
-const CACHE_NAME = 'mahoor-shell-v4';
+const CACHE_NAME = 'mahoor-shell-v5';
 const SHELL_ASSETS = [
-  './', './index.html', './manifest.json',
+  './', './index.html', './manifest.json', './land_points_utm39n.geojson',
   './icon.png', './icon2.png', './icon-192.png', './icon-512.png',
   './engineer.jpg', './charity.jpg'
 ];
