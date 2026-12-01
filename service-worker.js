@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mahoor-shell-v3';
+const CACHE_NAME = 'mahoor-shell-v4';
 const SHELL_ASSETS = [
   './', './index.html', './manifest.json',
   './icon.png', './icon2.png', './icon-192.png', './icon-512.png',

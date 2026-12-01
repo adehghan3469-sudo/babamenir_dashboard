@@ -823,7 +823,7 @@ const SUCCESS_STORIES = [
 let currentUser = null;
 let farmMap=null, mappingMap=null, farmMarker=null, farmLatLng=null;
 let farmSat=true, mappingSat=true, drawnItems=null, drawControl=null, currentDrawnLayer=null;
-let satLayerFarm, osmLayerFarm, satLayerMap, osmLayerMap;
+let satLayerFarm, osmLayerFarm, satFallbackFarm, osmLayerMap, satLayerMap, satFallbackMap, imageryLabelsFarm, imageryLabelsMap, farmLayerControl, mappingLayerControl;
 let ads = [], photos = [];
 let currentAdCat = "";
 
@@ -1197,12 +1197,32 @@ async function renderGalleryFromSB() {
 }
 
 /* ===================== MAPS (same as before) ===================== */
+function makeSatelliteTileLayer(primary=true){
+  const url = primary
+    ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    : "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  return L.tileLayer(url,{maxZoom:22,maxNativeZoom:19,attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics',crossOrigin:true,keepBuffer:3});
+}
+function addImageryErrorFallback(map,primary,fallback,statusId,layerControl){
+  let switched=false;
+  primary.on('tileerror',()=>{
+    if(switched || !map.hasLayer(primary)) return;
+    switched=true;
+    if(layerControl) layerControl.addBaseLayer(fallback,'🛰️ ماهواره (جایگزین)');
+    map.removeLayer(primary);
+    fallback.addTo(map);
+    if(statusId){const el=document.getElementById(statusId);if(el)el.textContent='سرویس تصویر ماهواره‌ای اصلی پاسخ نداد؛ سرویس جایگزین فعال شد.';}
+  });
+}
 function initFarmMap(){
   if(farmMap){ setTimeout(()=>farmMap.invalidateSize(),200); return; }
   farmMap = L.map("farm-map",{maxZoom:22,minZoom:5}).setView([30.07,51.52],15);
-  osmLayerFarm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19});
-  satLayerFarm = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19});
+  osmLayerFarm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});
+  satLayerFarm = makeSatelliteTileLayer(true); satFallbackFarm = makeSatelliteTileLayer(false);
+  imageryLabelsFarm=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19,opacity:.9,attribution:'Labels © Esri'});
   satLayerFarm.addTo(farmMap); farmSat=true;
+  farmLayerControl=L.control.layers({'🛰️ تصویر ماهواره':satLayerFarm,'🗺️ نقشه جاده‌ها':osmLayerFarm},{'نام‌ها و مرزها':imageryLabelsFarm},{collapsed:false}).addTo(farmMap);
+  addImageryErrorFallback(farmMap,satLayerFarm,satFallbackFarm,'farm-status',farmLayerControl);
   if(currentUser?.farm){ farmLatLng=currentUser.farm; placePin(farmLatLng.lat,farmLatLng.lng); }
   farmMap.on("click",e=>{ placePin(e.latlng.lat,e.latlng.lng); saveFarmLocation(e.latlng.lat,e.latlng.lng); });
   setTimeout(()=>farmMap.invalidateSize(),300);
@@ -1227,9 +1247,10 @@ function clearFarmPin(){
 }
 function toggleFarmSat(){
   if(!farmMap) return;
-  if(farmSat){farmMap.removeLayer(satLayerFarm);osmLayerFarm.addTo(farmMap);}
-  else{farmMap.removeLayer(osmLayerFarm);satLayerFarm.addTo(farmMap);}
-  farmSat=!farmSat;
+  const activeSatellite=farmMap.hasLayer(satLayerFarm)||farmMap.hasLayer(satFallbackFarm);
+  if(activeSatellite){farmMap.removeLayer(satLayerFarm);farmMap.removeLayer(satFallbackFarm);osmLayerFarm.addTo(farmMap);farmSat=false;}
+  else{farmMap.removeLayer(osmLayerFarm);satLayerFarm.addTo(farmMap);farmSat=true;}
+  setTimeout(()=>farmMap.invalidateSize(),100);
 }
 function locateMe(){
   if(!navigator.geolocation) return alert("پشتیبانی نمی‌شود");
@@ -1570,9 +1591,12 @@ function openGoogleEarth(){
 function initMappingMap(){
   if(mappingMap){setTimeout(()=>mappingMap.invalidateSize(),200);return;}
   mappingMap=L.map("mapping-map",{maxZoom:22,minZoom:5,doubleClickZoom:false}).setView([30.07,51.52],16);
-  osmLayerMap=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19});
-  satLayerMap=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19});
+  osmLayerMap=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});
+  satLayerMap=makeSatelliteTileLayer(true); satFallbackMap=makeSatelliteTileLayer(false);
+  imageryLabelsMap=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19,opacity:.9,attribution:'Labels © Esri'});
   satLayerMap.addTo(mappingMap); mappingSat=true;
+  mappingLayerControl=L.control.layers({'🛰️ تصویر ماهواره':satLayerMap,'🗺️ نقشه جاده‌ها':osmLayerMap},{'نام‌ها و مرزها':imageryLabelsMap},{collapsed:false}).addTo(mappingMap);
+  addImageryErrorFallback(mappingMap,satLayerMap,satFallbackMap,'mapping-status',mappingLayerControl);
   drawnItems=new L.FeatureGroup(); mappingMap.addLayer(drawnItems);
   drawControl=new L.Control.Draw({
     position:"topright",
@@ -1633,9 +1657,10 @@ function deleteLastShape(){ const layers=drawnItems.getLayers(); if(layers.lengt
 function clearAllShapes(){ drawnItems.clearLayers(); document.getElementById("area-info").textContent=""; document.getElementById("coords-preview").textContent=""; }
 function toggleMappingSat(){
   if(!mappingMap) return;
-  if(mappingSat){mappingMap.removeLayer(satLayerMap);osmLayerMap.addTo(mappingMap);}
-  else{mappingMap.removeLayer(osmLayerMap);satLayerMap.addTo(mappingMap);}
-  mappingSat=!mappingSat;
+  const activeSatellite=mappingMap.hasLayer(satLayerMap)||mappingMap.hasLayer(satFallbackMap);
+  if(activeSatellite){mappingMap.removeLayer(satLayerMap);mappingMap.removeLayer(satFallbackMap);osmLayerMap.addTo(mappingMap);mappingSat=false;}
+  else{mappingMap.removeLayer(osmLayerMap);satLayerMap.addTo(mappingMap);mappingSat=true;}
+  setTimeout(()=>mappingMap.invalidateSize(),100);
 }
 function updateAreaAndCoords(layer){
   if(!layer?.getLatLngs) return;
