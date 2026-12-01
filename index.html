@@ -71,6 +71,10 @@ body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
 
 #map-section,#mapping-section{background:var(--card);border-radius:16px;padding:14px;margin-bottom:16px}
 #farm-map,#mapping-map{height:480px;border-radius:12px;border:2px solid #c8e6c9}
+.map-source-links{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.map-source-links a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:9px;background:#e8f5e9;color:#1b5e20;font-weight:700;font-size:.82rem;text-decoration:none;border:1px solid #a5d6a7}
+.map-source-links a:last-child{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
+.map-source-links a:focus{outline:2px solid #ffca28;outline-offset:2px}
 .map-controls{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
 .map-controls button{padding:8px 12px;border-radius:9px;border:none;background:var(--primary);color:#fff;font-family:inherit;font-size:.82rem;cursor:pointer}
 .map-controls button.secondary{background:#1565c0}
@@ -442,6 +446,10 @@ body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
           <button class="secondary" onclick="toggleFarmSat()">🛰️ ماهواره / نقشه</button>
           <button class="danger" onclick="clearFarmPin()">🗑️ پاک کردن علامت</button>
         </div>
+        <div class="map-source-links" aria-label="نقشه‌های مرجع">
+          <a href="https://www.google.com/maps/@34,55,2826951m/data=!3m1!1e3" target="_blank" rel="noopener noreferrer">🌐 باز کردن Google Maps</a>
+          <a href="https://www.bing.com/maps?osid=7311d4d6-7e8e-42ae-8706-eb7a0d3db95a&cp=30.056131%7E51.279773&lvl=18.8&style=a&v=2&sV=2&form=S00027&trfc=1" target="_blank" rel="noopener noreferrer">🛰️ باز کردن Bing ماهواره‌ای</a>
+        </div>
         <div id="farm-map"></div>
         <div class="farm-info" id="farm-status">روی دکمه «من اینجام» بزنید یا روی نقشه لمس کنید.</div>
       </div>
@@ -474,6 +482,10 @@ body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
           <button class="secondary" onclick="toggleMappingSat()">🛰️ لایه</button>
           <button class="gold" onclick="exportPDF()">📄 PDF</button>
           <button onclick="saveCurrentLand()">💾 ذخیره</button>
+        </div>
+        <div class="map-source-links" aria-label="نقشه‌های مرجع">
+          <a href="https://www.google.com/maps/@34,55,2826951m/data=!3m1!1e3" target="_blank" rel="noopener noreferrer">🌐 باز کردن Google Maps</a>
+          <a href="https://www.bing.com/maps?osid=7311d4d6-7e8e-42ae-8706-eb7a0d3db95a&cp=30.056131%7E51.279773&lvl=18.8&style=a&v=2&sV=2&form=S00027&trfc=1" target="_blank" rel="noopener noreferrer">🛰️ باز کردن Bing ماهواره‌ای</a>
         </div>
         <div id="mapping-map"></div>
         <div class="mapping-info" id="mapping-status">۱) اول «موقعیت من» را بزنید تا روی مزرعه‌تان بروید<br>۲) بعد «شروع ترسیم» را بزنید و حدود زمین را بکشید</div>
@@ -1252,7 +1264,7 @@ function drawStoredLands(map, group){
 
 function initFarmMap(){
   if(farmMap){ setTimeout(()=>farmMap.invalidateSize(),200); return; }
-  farmMap = L.map("farm-map",{maxZoom:22,minZoom:5}).setView([30.07,51.52],15);
+  farmMap = L.map("farm-map",{maxZoom:22,minZoom:5}).setView([30.056131,51.279773],19);
   osmLayerFarm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});
   satLayerFarm = makeSatelliteTileLayer(true); satFallbackFarm = makeSatelliteTileLayer(false);
   imageryLabelsFarm=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19,opacity:.9,attribution:'Labels © Esri'});
@@ -1406,8 +1418,8 @@ function runSimpleAdvisor(){
 }
 
 async function refreshFarmStatus(){
-  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.07;
-  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.52;
+  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.056131;
+  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.279773;
   const sum = document.getElementById("farm-summary-msg");
   const advice = document.getElementById("farm-advice-text");
   if(sum) sum.textContent = "در حال گرفتن اطلاعات هوا و خاک مزرعه...";
@@ -1606,16 +1618,16 @@ async function saveGrowthReport(){
 
 
 function openHighResSatellite(){
-  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.07;
-  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.52;
+  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.056131;
+  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.279773;
   // تصویر ماهواره‌ای با کیفیت بالاتر (گوگل) — رایگان برای مشاهده
   const url = "https://www.google.com/maps/@?api=1&map_action=map&center=" + lat + "," + lng + "&zoom=18&basemap=satellite";
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function openCopernicusNDVI(){
-  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.07;
-  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.52;
+  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.056131;
+  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.279773;
   // برای پایش علمی رشد — وضوح کمتر ولی رایگان و مناسب NDVI
   const url = "https://browser.dataspace.copernicus.eu/?" +
     "zoom=15&lat=" + lat + "&lng=" + lng +
@@ -1624,14 +1636,14 @@ function openCopernicusNDVI(){
 }
 
 function openGoogleEarth(){
-  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.07;
-  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.52;
+  const lat = (farmLatLng && farmLatLng.lat) ? farmLatLng.lat : 30.056131;
+  const lng = (farmLatLng && farmLatLng.lng) ? farmLatLng.lng : 51.279773;
   window.open("https://earth.google.com/web/@" + lat + "," + lng + ",500a,300d,35y,0h,0t,0r", "_blank", "noopener,noreferrer");
 }
 
 function initMappingMap(){
   if(mappingMap){setTimeout(()=>mappingMap.invalidateSize(),200);return;}
-  mappingMap=L.map("mapping-map",{maxZoom:22,minZoom:5,doubleClickZoom:false}).setView([30.07,51.52],16);
+  mappingMap=L.map("mapping-map",{maxZoom:22,minZoom:5,doubleClickZoom:false}).setView([30.056131,51.279773],19);
   osmLayerMap=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});
   satLayerMap=makeSatelliteTileLayer(true); satFallbackMap=makeSatelliteTileLayer(false);
   imageryLabelsMap=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19,opacity:.9,attribution:'Labels © Esri'});
