@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://api.rss2json.com https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
@@ -64,7 +64,7 @@ body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
 .weather-current{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px;margin:10px 0}
 
 .news-list,.agri-list{background:var(--card);border-radius:14px;padding:14px;margin-bottom:16px;max-height:400px;overflow-y:auto}
-.news-item{padding:10px 0;border-bottom:1px solid #eee;cursor:pointer}
+.news-item{display:block;padding:10px 0;border-bottom:1px solid #eee;cursor:pointer;text-decoration:none;color:inherit}
 .news-item .title{font-weight:700;color:var(--primary);font-size:.92rem}
 .news-item .summary{font-size:.8rem;color:var(--muted);margin-top:2px}
 .news-item .source{font-size:.7rem;color:#888;margin-top:3px}
@@ -509,7 +509,7 @@ body{background:#0a1f0c;color:var(--text);overflow-x:hidden;min-height:100vh}
       <div class="section-title">📞 ارتباط مستقیم</div>
       <div class="office-info">
         <p style="font-size:1.05rem;margin-bottom:10px">مهندس افشین دهقان</p>
-        <p>واتساپ / تماس: ۰۹۱۷۴۸۰۸۷۵۵</p>
+        <p>واتساپ / تماس: ۰۹۱۷۶۸۰۸۷۵۵</p>
         <p>ایتا و روبیکا: @a.d1369</p>
         <div style="margin-top:14px">
           <a href="https://wa.me/989174808755" target="_blank" class="btn-main" style="width:auto;padding:10px 20px;text-decoration:none;display:inline-block">پیام واتساپ</a>
@@ -842,52 +842,103 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ===================== WEATHER ===================== */
 async function loadCurrentWeather() {
+  const desc = document.getElementById("weather-desc");
   try {
     const loc = LOCS.babamenir;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,relative_humidity_2m,precipitation_probability,wind_speed_10m,weather_code,surface_pressure,dew_point_2m,uv_index,et0_fao_evapotranspiration&timezone=Asia%2FTehran`;
-    const res = await fetch(url);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,surface_pressure,dew_point_2m&hourly=precipitation_probability&daily=uv_index_max,et0_fao_evapotranspiration&forecast_days=1&timezone=Asia%2FTehran`;
+    const res = await fetch(url, {cache:"no-store"});
+    if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
     const data = await res.json();
+    if (data.error || !data.current) throw new Error(data.reason || "Weather data unavailable");
     const c = data.current;
-    const codes = {0:"آفتابی",1:"عمدتاً صاف",2:"نیمه‌ابری",3:"ابری",45:"مه",61:"باران",80:"رگبار",95:"رعدوبرق"};
-    document.getElementById("cw-temp").textContent = (c.temperature_2m?.toFixed(0)||"—")+"°";
-    document.getElementById("cw-hum").textContent = (c.relative_humidity_2m||"—")+"%";
-    document.getElementById("cw-rain").textContent = (c.precipitation_probability??"—")+"%";
-    document.getElementById("cw-wind").textContent = c.wind_speed_10m?.toFixed(0)||"—";
-    document.getElementById("weather-desc").textContent = codes[c.weather_code]||"—";
-    document.getElementById("cw-uv").textContent = c.uv_index?.toFixed(1)??"—";
-    document.getElementById("cw-et0").textContent = c.et0_fao_evapotranspiration?.toFixed(1)??"—";
-    document.getElementById("cw-press").textContent = c.surface_pressure?.toFixed(0)??"—";
-    document.getElementById("cw-dew").textContent = (c.dew_point_2m?.toFixed(0)||"—")+"°";
-    document.getElementById("hw-temp").textContent = c.temperature_2m?.toFixed(1)||"—";
-    document.getElementById("hw-hum").textContent = (c.relative_humidity_2m||"—")+"%";
-    document.getElementById("hw-rain").textContent = (c.precipitation_probability??"—")+"%";
-    document.getElementById("hw-wind").textContent = (c.wind_speed_10m?.toFixed(0)||"—");
-    document.getElementById("hw-uv").textContent = c.uv_index?.toFixed(1)??"—";
-    document.getElementById("hw-et0").textContent = (c.et0_fao_evapotranspiration?.toFixed(1)||"—");
-    document.getElementById("weather-detail").innerHTML = `<div class="weather-current">
-      <div class="w-metric"><div class="val">${c.temperature_2m?.toFixed(1)}°</div><div class="lbl">دما</div></div>
-      <div class="w-metric"><div class="val">${c.relative_humidity_2m}%</div><div class="lbl">رطوبت</div></div>
-      <div class="w-metric"><div class="val">${c.precipitation_probability??0}%</div><div class="lbl">بارش</div></div>
-      <div class="w-metric"><div class="val">${c.wind_speed_10m?.toFixed(0)}</div><div class="lbl">باد</div></div>
-      <div class="w-metric"><div class="val">${c.uv_index?.toFixed(1)??"—"}</div><div class="lbl">UV</div></div>
-      <div class="w-metric"><div class="val">${c.et0_fao_evapotranspiration?.toFixed(1)??"—"}</div><div class="lbl">ET₀</div></div>
-      <div class="w-metric"><div class="val">${c.surface_pressure?.toFixed(0)??"—"}</div><div class="lbl">فشار</div></div>
-      <div class="w-metric"><div class="val">${c.dew_point_2m?.toFixed(0)??"—"}°</div><div class="lbl">شبنم</div></div>
-    </div><p style="margin-top:10px;color:var(--muted);font-size:.88rem">وضعیت: <strong>${codes[c.weather_code]||"—"}</strong> | Open-Meteo</p>`;
-  } catch(e){ document.getElementById("weather-desc").textContent="خطا در دریافت"; }
+    const hourKey=String(c.time||"").slice(0,13);
+    const hourIndex=Array.isArray(data.hourly?.time)?Math.max(0,data.hourly.time.findIndex(t=>String(t).slice(0,13)===hourKey)):0;
+    const rain = data.hourly?.precipitation_probability?.[hourIndex];
+    const uv = data.daily?.uv_index_max?.[0];
+    const et0 = data.daily?.et0_fao_evapotranspiration?.[0];
+    const codes = {0:"آفتابی",1:"عمدتاً صاف",2:"نیمه‌ابری",3:"ابری",45:"مه",48:"مه یخ‌زن",51:"نم‌نم باران",61:"باران",63:"باران متوسط",65:"باران شدید",71:"برف",80:"رگبار",95:"رعدوبرق"};
+    const put=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    put("cw-temp", Number.isFinite(c.temperature_2m)?Math.round(c.temperature_2m)+"°":"—");
+    put("cw-hum", c.relative_humidity_2m!=null?c.relative_humidity_2m+"%":"—");
+    put("cw-rain", rain!=null?rain+"%":"—");
+    put("cw-wind", c.wind_speed_10m!=null?Math.round(c.wind_speed_10m):"—");
+    put("weather-desc", codes[c.weather_code]||"وضعیت هوا");
+    put("cw-uv", uv!=null?Number(uv).toFixed(1):"—");
+    put("cw-et0", et0!=null?Number(et0).toFixed(1):"—");
+    put("cw-press", c.surface_pressure!=null?Math.round(c.surface_pressure):"—");
+    put("cw-dew", c.dew_point_2m!=null?Math.round(c.dew_point_2m)+"°":"—");
+    put("hw-temp", c.temperature_2m!=null?Number(c.temperature_2m).toFixed(1):"—");
+    put("hw-hum", c.relative_humidity_2m!=null?c.relative_humidity_2m+"%":"—");
+    put("hw-rain", rain!=null?rain+"%":"—");
+    put("hw-wind", c.wind_speed_10m!=null?Math.round(c.wind_speed_10m):"—");
+    put("hw-uv", uv!=null?Number(uv).toFixed(1):"—");
+    put("hw-et0", et0!=null?Number(et0).toFixed(1):"—");
+    const detail=document.getElementById("weather-detail");
+    if(detail) detail.innerHTML=`<div class="weather-current">
+      <div class="w-metric"><div class="val">${c.temperature_2m!=null?Number(c.temperature_2m).toFixed(1):"—"}°</div><div class="lbl">دما</div></div>
+      <div class="w-metric"><div class="val">${c.relative_humidity_2m??"—"}%</div><div class="lbl">رطوبت</div></div>
+      <div class="w-metric"><div class="val">${rain??"—"}%</div><div class="lbl">احتمال بارش ساعتی</div></div>
+      <div class="w-metric"><div class="val">${c.wind_speed_10m!=null?Math.round(c.wind_speed_10m):"—"}</div><div class="lbl">باد (km/h)</div></div>
+      <div class="w-metric"><div class="val">${uv!=null?Number(uv).toFixed(1):"—"}</div><div class="lbl">بیشینه UV روز</div></div>
+      <div class="w-metric"><div class="val">${et0!=null?Number(et0).toFixed(1):"—"}</div><div class="lbl">تبخیر-تعرق روز (mm)</div></div>
+      <div class="w-metric"><div class="val">${c.surface_pressure!=null?Math.round(c.surface_pressure):"—"}</div><div class="lbl">فشار (hPa)</div></div>
+      <div class="w-metric"><div class="val">${c.dew_point_2m!=null?Math.round(c.dew_point_2m):"—"}°</div><div class="lbl">نقطه شبنم</div></div>
+    </div><p style="margin-top:10px;color:var(--muted);font-size:.88rem">وضعیت: <strong>${codes[c.weather_code]||"—"}</strong> | Open-Meteo · بارش احتمال ساعت جاری، UV و ET₀ روزانه</p>`;
+  } catch(e) {
+    console.warn("Weather update failed",e);
+    if(desc) desc.textContent="دریافت هواشناسی ناموفق بود";
+    const detail=document.getElementById("weather-detail");
+    if(detail) detail.innerHTML='<p class="empty-state">اتصال به سرویس هواشناسی برقرار نشد. اینترنت را بررسی و صفحه را دوباره بارگذاری کنید.</p>';
+  }
 }
 
 /* ===================== NEWS & SERVICES ===================== */
-function renderNews(){
-  document.getElementById("country-news").innerHTML = COUNTRY_NEWS.map(n=>`<div class="news-item" onclick="window.open('${n.url}','_blank')"><div class="title">${n.title}</div><div class="summary">${n.summary}</div><div class="source">${n.source}</div></div>`).join("");
-  document.getElementById("agri-news").innerHTML = AGRI_NEWS.map(n=>`<div class="news-item" onclick="window.open('${n.url}','_blank')"><div class="title">${n.title}</div><div class="summary">${n.summary}</div><div class="source">${n.source}</div></div>`).join("");
+const NEWS_FEEDS = {
+  country: "https://news.google.com/rss/search?q="+encodeURIComponent("ایران اخبار امروز")+"&hl=fa&gl=IR&ceid=IR:fa",
+  agriculture: "https://news.google.com/rss/search?q="+encodeURIComponent("کشاورزی ایران گندم نهاده کشاورزی")+"&hl=fa&gl=IR&ceid=IR:fa"
+};
+function newsCard(item, fallbackSource) {
+  const title=sanitizeText(item.title||"خبر بدون عنوان",240);
+  const source=sanitizeText(item.source||fallbackSource||"منبع خبری",100);
+  const link=String(item.url||"");
+  const date=item.date?new Date(item.date):null;
+  const dateText=date&&!isNaN(date.getTime())?date.toLocaleDateString("fa-IR"):"";
+  const safeUrl=/^https:\/\//i.test(link)?link:"https://news.google.com/";
+  return `<a class="news-item" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"><div class="title">${escapeHtml(title)}</div><div class="summary">${dateText?"تاریخ انتشار: "+dateText:""}</div><div class="source">${escapeHtml(source)} · مشاهده خبر</div></a>`;
 }
-function startTicker(){
-  const all = [...COUNTRY_NEWS,...AGRI_NEWS].map(n=>n.title);
-  document.getElementById("news-ticker").innerHTML = all.concat(all).map(t=>`<span>🔹 ${t}</span>`).join("");
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+async function loadNewsFeed(feedUrl, containerId, kind){
+  const box=document.getElementById(containerId); if(!box)return [];
+  box.innerHTML='<div class="empty-state" style="padding:12px">در حال دریافت خبرهای تازه…</div>';
+  try{
+    const api="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feedUrl);
+    const res=await fetch(api,{cache:"no-store"});
+    if(!res.ok)throw new Error("RSS proxy HTTP "+res.status);
+    const payload=await res.json();
+    if(payload.status!=="ok"||!Array.isArray(payload.items))throw new Error(payload.message||"RSS parse failed");
+    const items=payload.items.slice(0,12).map(it=>({title:it.title,url:it.link,date:it.pubDate,source:it.author||payload.feed?.title||"Google News"}));
+    if(!items.length)throw new Error("No RSS items");
+    box.innerHTML=items.map(it=>newsCard(it,kind)).join("");
+    return items;
+  }catch(err){
+    console.warn("News feed unavailable",kind,err);
+    box.innerHTML=`<div class="empty-state" style="padding:12px">در حال حاضر دریافت خودکار خبر ممکن نیست. برای مشاهده خبرهای تازه، به <a href="https://news.google.com/?hl=fa&gl=IR&ceid=IR:fa" target="_blank" rel="noopener noreferrer">Google News فارسی</a> مراجعه کنید. ممکن است سرویس واسط RSS موقتاً محدود باشد.</div>`;
+    return [];
+  }
 }
+async function renderNews(){
+  const [country,agri]=await Promise.all([
+    loadNewsFeed(NEWS_FEEDS.country,"country-news","اخبار ایران"),
+    loadNewsFeed(NEWS_FEEDS.agriculture,"agri-news","اخبار کشاورزی")
+  ]);
+  const all=[...country,...agri].map(n=>n.title).filter(Boolean);
+  const ticker=document.getElementById("news-ticker");
+  if(ticker) ticker.innerHTML=all.length?all.concat(all).map(t=>`<span>🔹 ${escapeHtml(t)}</span>`).join(""):'<span>برای خبرهای روز، بخش اخبار را باز کنید.</span>';
+}
+function startTicker(){ /* ticker is populated after live feeds load */ }
+
 function renderServices(){
-  document.getElementById("services-list").innerHTML = SERVICES.map((s,i)=>`<div class="land-card" style="cursor:pointer;border-right:4px solid ${s.color}" onclick="alert('${s.title}\\n\\n${s.desc}\\n\\nتماس: ۰۹۱۷۴۸۰۸۷۵۵')"><h4 style="color:${s.color}">${s.title}</h4><p style="font-size:.85rem;color:var(--muted)">${s.desc}</p></div>`).join("");
+  document.getElementById("services-list").innerHTML = SERVICES.map((s,i)=>`<div class="land-card" style="cursor:pointer;border-right:4px solid ${s.color}" onclick="alert('${s.title}\\n\\n${s.desc}\\n\\nتماس: ۰۹۱۷۶۸۰۸۷۵۵')"><h4 style="color:${s.color}">${s.title}</h4><p style="font-size:.85rem;color:var(--muted)">${s.desc}</p></div>`).join("");
 }
 function renderSuccessStories(){
   document.getElementById("success-stories").innerHTML = SUCCESS_STORIES.map(s=>`<div class="success-card"><h4>${s.title}</h4><p>${s.text}</p></div>`).join("");
@@ -916,15 +967,7 @@ function logout(){
 /* ===================== آگهی‌ها ===================== */
 function initAds(){
   ads = limitAds(safeJsonParse(localStorage.getItem("babamenir_ads"), []));
-  // نمونه اولیه اگر خالی باشد
-  if(ads.length===0){
-    ads = [
-      {id:1,title:"فروش بذر گندم گواهی‌شده",cat:"seed",desc:"بذر گندم رقم آذر۲ — مناسب دیم — مقدار محدود",price:"توافقی",phone:"09171234567",loc:"نورآباد ممسنی",img:null,date:new Date().toISOString()},
-      {id:2,title:"اجاره تراکتور با راننده",cat:"tractor",desc:"کار شخم و دیسک — روزانه یا ساعتی",price:"توافقی",phone:"09179876543",loc:"بابامنیر",img:null,date:new Date().toISOString()},
-      {id:3,title:"جستجوی کارگر فصلی برای برداشت",cat:"labor",desc:"نیاز به ۲ نفر برای برداشت — پرداخت روزانه",price:"",phone:"09171112233",loc:"ماهور میلاتی",img:null,date:new Date().toISOString()}
-    ];
-    localStorage.setItem("babamenir_ads", JSON.stringify(ads));
-  }
+  // هیچ آگهی ساختگی به کاربر نمایش داده نمی‌شود؛ آگهی‌ها فقط از داده ثبت‌شده بارگذاری می‌شوند.
   // دسته‌ها
   document.getElementById("ad-categories").innerHTML = AD_CATEGORIES.map(c=>
     `<div class="cat-card" data-cat="${c.id}" onclick="filterByCat('${c.id}')"><div class="cico">${c.icon}</div><div class="clabel">${c.name}</div></div>`
@@ -1260,19 +1303,22 @@ async function refreshFarmStatus(){
   if(sum) sum.textContent = "در حال گرفتن اطلاعات هوا و خاک مزرعه...";
   try {
     const url = "https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lng+
-      "&current=temperature_2m,relative_humidity_2m,precipitation_probability,wind_speed_10m,weather_code,et0_fao_evapotranspiration,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm"+
-      "&timezone=Asia%2FTehran";
-    const res = await fetch(url);
+      "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"+
+      "&hourly=precipitation_probability,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm"+
+      "&daily=et0_fao_evapotranspiration&forecast_days=1&timezone=Asia%2FTehran";
+    const res = await fetch(url, {cache:"no-store"});
+    if(!res.ok) throw new Error("Open-Meteo HTTP "+res.status);
     const data = await res.json();
+    if(data.error || !data.current) throw new Error(data.reason || "Weather data unavailable");
     const c = data.current || {};
     const temp = c.temperature_2m;
     const hum = c.relative_humidity_2m;
-    const rain = c.precipitation_probability;
+    const hourKey=String(c.time||"").slice(0,13);
+    const hourIndex=Array.isArray(data.hourly?.time)?Math.max(0,data.hourly.time.findIndex(t=>String(t).slice(0,13)===hourKey)):0;
+    const rain = data.hourly?.precipitation_probability?.[hourIndex];
     const wind = c.wind_speed_10m;
-    const et0 = c.et0_fao_evapotranspiration;
-    const soil = c.soil_moisture_0_to_1cm;
-    const soil3 = c.soil_moisture_1_to_3cm;
-    const soil9 = c.soil_moisture_3_to_9cm;
+    const et0 = data.daily?.et0_fao_evapotranspiration?.[0];
+    const soil = data.hourly?.soil_moisture_0_to_7cm?.[hourIndex];
 
     setText("fs-temp", temp != null ? (temp.toFixed(0)+"°") : "—");
     setText("fs-hum", hum != null ? (hum+"٪") : "—");
@@ -1280,7 +1326,7 @@ async function refreshFarmStatus(){
     setText("fs-wind", wind != null ? (wind.toFixed(0)+" کیلومتر") : "—");
     setText("fs-et0", et0 != null ? (et0.toFixed(1)+" میلی‌متر") : "—");
 
-    // تفسیر ساده رطوبت خاک
+    // تفسیر رطوبت خاک برآوردی مدل هواشناسی (نه اندازه‌گیری حسگر)
     let soilLabel = "—";
     let soilClass = "neutral";
     if (soil != null) {
@@ -1585,6 +1631,17 @@ function exportPDF(){
   doc.text("Coordinates:",20,65);
   let y=73; latlngs.forEach((p,i)=>{doc.text(`${i+1}. ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`,25,y); y+=7;});
   doc.save(`farm_${Date.now()}.pdf`);
+}
+</script>
+
+<script>
+// PWA service worker: registration is supported only on HTTPS or localhost.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js', {scope:'./'})
+      .then(registration => registration.update())
+      .catch(error => console.warn('PWA registration failed:', error));
+  });
 }
 </script>
 </body>

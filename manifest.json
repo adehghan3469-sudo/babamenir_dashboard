@@ -1,7 +1,7 @@
 {
   "name": "دفتر فنی ماهور | بابامنیر",
   "short_name": "ماهور کشاورزی",
-  "description": "پلتفرم کشاورزی، هواشناسی، نوبت مشاوره و آگهی محلی بابامنیر",
+  "description": "پلتفرم کشاورزی، هواشناسی، اخبار، پایش مزرعه و خدمات محلی بابامنیر",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -24,6 +24,9 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["agriculture", "weather", "utilities"],
-  "screenshots": []
+  "categories": [
+    "agriculture",
+    "weather",
+    "utilities"
+  ]
 }
