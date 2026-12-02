@@ -644,19 +644,7 @@ with st.sidebar:
     st.markdown("<h2 style='text-align:center; color:#f1faee;'>دفتر فنی بابامنیر</h2>", unsafe_allow_html=True)
     st.caption("زیر نظر مهندس افشین دهقان")
     st.markdown("---")
-
-    page = st.radio(
-        "بخش‌های داشبورد",
-        [
-            "🏠 صفحه اصلی",
-            "🌾 مزرعه من",
-            "🌤️ هواشناسی",
-            "🛠️ خدمات فنی",
-            "📢 تبلیغات و اخبار",
-            "💬 مشاور هوشمند"
-        ],
-        index=0
-    )
+  
     page = st.radio(
     "بخش‌های داشبورد",
     [
