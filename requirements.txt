@@ -13,3 +13,4 @@ matplotlib>=3.7.0
 contextily>=1.4.0
 reportlab>=4.0.0
 Pillow>=10.0.0
+supabase>=2.0.0
