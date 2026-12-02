@@ -657,6 +657,163 @@ with st.sidebar:
         ],
         index=0
     )
+    page = st.radio(
+    "بخش‌های داشبورد",
+    [
+        "🏠 صفحه اصلی",
+        "🌾 مزرعه من",
+        "📋 مدیریت مزرعه",          # ← این خط رو اضافه کن
+        "🌤️ هواشناسی",
+        "🛠️ خدمات فنی",
+        "📢 تبلیغات و اخبار",
+        "💬 مشاور هوشمند"
+    ],
+    index=0
+    )
+    # =========================================================
+# صفحه مدیریت مزرعه (فعالیت‌ها + زمین‌ها + تقویم زراعی)
+# =========================================================
+elif page == "🌾 مدیریت مزرعه":
+    from supabase import create_client, Client
+
+    # اتصال به Supabase
+    try:
+        supabase: Client = create_client(
+            st.secrets["supabase"]["url"],
+            st.secrets["supabase"]["key"]
+        )
+    except Exception as e:
+        st.error("خطا در اتصال به Supabase. لطفاً Secrets را بررسی کنید.")
+        st.stop()
+
+    st.title("🌾 مدیریت مزرعه")
+    st.caption("ثبت فعالیت‌ها • مدیریت زمین‌ها • تقویم زراعی")
+
+    tab1, tab2, tab3 = st.tabs(["📋 فعالیت‌های روزانه", "🗺️ زمین‌ها و کرت‌ها", "📅 تقویم زراعی"])
+
+    # ------------------------- تب ۱: فعالیت‌ها -------------------------
+    with tab1:
+        st.subheader("ثبت فعالیت جدید")
+        with st.form("activity_form"):
+            col1, col2 = st.columns(2)
+            with col1:
+                farmer_name = st.text_input("نام کشاورز")
+                activity_type = st.selectbox("نوع فعالیت", ["کاشت", "سم‌پاشی", "کوددهی", "آبیاری", "برداشت", "شخم", "سایر"])
+                crop_name = st.text_input("نام محصول")
+            with col2:
+                land_name = st.text_input("نام زمین / کرت")
+                activity_date = st.date_input("تاریخ فعالیت")
+                notes = st.text_area("توضیحات")
+            
+            if st.form_submit_button("ثبت فعالیت"):
+                data = {
+                    "farmer_name": farmer_name,
+                    "activity_type": activity_type,
+                    "crop_name": crop_name,
+                    "land_name": land_name,
+                    "activity_date": str(activity_date),
+                    "notes": notes
+                }
+                try:
+                    supabase.table("farm_activities").insert(data).execute()
+                    st.success("فعالیت با موفقیت ثبت شد.")
+                except Exception as e:
+                    st.error(f"خطا در ثبت: {e}")
+
+        st.markdown("---")
+        st.subheader("آخرین فعالیت‌ها")
+        try:
+            res = supabase.table("farm_activities").select("*").order("created_at", desc=True).limit(20).execute()
+            if res.data:
+                st.dataframe(res.data, use_container_width=True)
+            else:
+                st.info("هنوز فعالیتی ثبت نشده است.")
+        except Exception as e:
+            st.warning(f"خطا در دریافت داده‌ها: {e}")
+
+    # ------------------------- تب ۲: زمین‌ها -------------------------
+    with tab2:
+        st.subheader("ثبت زمین جدید")
+        with st.form("land_form"):
+            col1, col2 = st.columns(2)
+            with col1:
+                name = st.text_input("نام زمین")
+                owner_name = st.text_input("نام مالک")
+                area_hectare = st.number_input("مساحت (هکتار)", min_value=0.0, step=0.1)
+            with col2:
+                location = st.selectbox("منطقه", ["بابامنیر", "نورآباد ممسنی", "ماهور میلاتی", "سایر"])
+                crop_current = st.text_input("کشت فعلی")
+                coordinates = st.text_input("مختصات (اختیاری)")
+            notes = st.text_area("توضیحات")
+            
+            if st.form_submit_button("ثبت زمین"):
+                data = {
+                    "name": name,
+                    "owner_name": owner_name,
+                    "area_hectare": area_hectare,
+                    "location": location,
+                    "crop_current": crop_current,
+                    "coordinates": coordinates,
+                    "notes": notes
+                }
+                try:
+                    supabase.table("lands").insert(data).execute()
+                    st.success("زمین با موفقیت ثبت شد.")
+                except Exception as e:
+                    st.error(f"خطا در ثبت: {e}")
+
+        st.markdown("---")
+        st.subheader("لیست زمین‌ها")
+        try:
+            res = supabase.table("lands").select("*").order("created_at", desc=True).execute()
+            if res.data:
+                st.dataframe(res.data, use_container_width=True)
+            else:
+                st.info("هنوز زمینی ثبت نشده است.")
+        except Exception as e:
+            st.warning(f"خطا در دریافت داده‌ها: {e}")
+
+    # ------------------------- تب ۳: تقویم زراعی -------------------------
+    with tab3:
+        st.subheader("تقویم زراعی منطقه")
+        try:
+            res = supabase.table("crop_calendar").select("*").order("crop_name").execute()
+            if res.data:
+                st.dataframe(res.data, use_container_width=True)
+            else:
+                st.info("هنوز داده‌ای در تقویم زراعی ثبت نشده است.")
+                st.markdown("می‌توانید از SQL Editor چند رکورد نمونه اضافه کنید.")
+        except Exception as e:
+            st.warning(f"خطا در دریافت داده‌ها: {e}")
+
+        with st.expander("افزودن محصول جدید به تقویم"):
+            with st.form("calendar_form"):
+                crop_name = st.text_input("نام محصول")
+                region = st.text_input("منطقه", value="بابامنیر")
+                col1, col2 = st.columns(2)
+                with col1:
+                    planting_start = st.text_input("شروع کاشت (مثلاً آبان)")
+                    planting_end = st.text_input("پایان کاشت")
+                with col2:
+                    harvest_start = st.text_input("شروع برداشت")
+                    harvest_end = st.text_input("پایان برداشت")
+                notes = st.text_area("توضیحات")
+                
+                if st.form_submit_button("ثبت در تقویم"):
+                    data = {
+                        "crop_name": crop_name,
+                        "region": region,
+                        "planting_start": planting_start,
+                        "planting_end": planting_end,
+                        "harvest_start": harvest_start,
+                        "harvest_end": harvest_end,
+                        "notes": notes
+                    }
+                    try:
+                        supabase.table("crop_calendar").insert(data).execute()
+                        st.success("با موفقیت ثبت شد.")
+                    except Exception as e:
+                        st.error(f"خطا: {e}")
 
     st.markdown("---")
     st.markdown("**تماس سریع**")
