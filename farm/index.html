@@ -1,1 +1,546 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#16a34a" />
+  <title>بابا منیر – مزرعه من</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.css" />
+  <style>
+    :root {
+      --primary: #16a34a;
+      --primary-dark: #15803d;
+      --bg: #f0fdf4;
+      --card: #fff;
+      --text: #14532d;
+      --muted: #4b5563;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: Vazirmatn, Tahoma, sans-serif; background: linear-gradient(180deg,#ecfdf5,#f0fdf4); color: var(--text); }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 12px; font-size: 1rem; padding: 0.75rem 1.25rem; }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; font-weight: 600; box-shadow: 0 4px 12px rgba(22,163,74,0.3); }
+    .btn-secondary { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); margin-bottom: 1rem; }
+    .page { min-height: 100%; padding: 1rem; padding-bottom: 5.5rem; max-width: 640px; margin: 0 auto; }
+    .header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+    .header h1 { font-size: 1.3rem; font-weight: 700; flex: 1; }
+    .back-btn { background: #fff; width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; box-shadow: var(--shadow); }
+    .map-wrapper { height: 50vh; min-height: 280px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+    #map { height: 100%; width: 100%; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; display: flex; justify-content: space-around; padding: 0.5rem 0.4rem calc(0.5rem + env(safe-area-inset-bottom)); box-shadow: 0 -4px 20px rgba(0,0,0,0.08); z-index: 1000; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; background: transparent; color: var(--muted); font-size: 0.72rem; padding: 0.35rem 0.6rem; border-radius: 12px; }
+    .nav-item.active { color: var(--primary); background: #dcfce7; font-weight: 600; }
+    .nav-item span { font-size: 1.35rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-reviewed { background: #dbeafe; color: #1e40af; }
+    .badge-resolved { background: #dcfce7; color: #166534; }
+    .form-group { margin-bottom: 1.1rem; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 0.35rem; font-size: 0.95rem; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 0.8rem 1rem; border: 2px solid #e5e7eb; border-radius: 12px; font-size: 1rem; font-family: inherit; background: #fff;
+    }
+    .photo-preview { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-top: 0.5rem; }
+    .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
+    .empty-state .icon { font-size: 3.2rem; margin-bottom: 0.8rem; }
+    .actions { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.9rem; }
+    .actions button { flex: 1; min-width: 110px; }
+    .hidden { display: none !important; }
+    .report-card { border-right: 4px solid var(--primary); }
+    .report-card.pending { border-right-color: var(--warning); }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.js"></script>
+  <script>
+    // ========== Storage ==========
+    const FARMS_KEY = 'babamenir_farms';
+    const REPORTS_KEY = 'babamenir_pest_reports';
+
+    function loadFarms() {
+      try { return JSON.parse(localStorage.getItem(FARMS_KEY)) || []; } catch { return []; }
+    }
+    function saveFarms(data) { localStorage.setItem(FARMS_KEY, JSON.stringify(data)); }
+    function loadReports() {
+      try { return JSON.parse(localStorage.getItem(REPORTS_KEY)) || []; } catch { return []; }
+    }
+    function saveReports(data) { localStorage.setItem(REPORTS_KEY, JSON.stringify(data)); }
+
+    function calcArea(coords) {
+      if (!coords || coords.length < 3) return 0;
+      let area = 0;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const [lon1, lat1] = coords[i];
+        const [lon2, lat2] = coords[i + 1];
+        area += (lon2 - lon1) * (2 + Math.sin(lat1 * Math.PI / 180) + Math.sin(lat2 * Math.PI / 180));
+      }
+      return Math.round(Math.abs(area * 6378137 * 6378137 / 2) / 10000 * 100) / 100;
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    // ========== State ==========
+    let page = 'home';
+    let farms = loadFarms();
+    let reports = loadReports();
+    let selectedFarmId = null;
+    let drawingGeometry = null;
+    let mapInstance = null;
+    let photoBase64 = '';
+    let reportLat = null, reportLng = null;
+
+    // ========== Render ==========
+    function render() {
+      const app = document.getElementById('app');
+      if (page === 'home') app.innerHTML = renderHome();
+      else if (page === 'farms') app.innerHTML = renderFarms();
+      else if (page === 'draw') app.innerHTML = renderDraw();
+      else if (page === 'farm-detail') app.innerHTML = renderFarmDetail();
+      else if (page === 'report') app.innerHTML = renderReport();
+      else if (page === 'office') app.innerHTML = renderOffice();
+
+      // attach events after render
+      attachEvents();
+      if (page === 'draw' || page === 'farm-detail') initMap();
+    }
+
+    function nav(html) {
+      return `
+        <nav class="bottom-nav">
+          <button class="nav-item ${page==='home'?'active':''}" data-page="home"><span>🏠</span>خانه</button>
+          <button class="nav-item ${page==='farms'?'active':''}" data-page="farms"><span>🌾</span>مزرعه‌ها</button>
+          <button class="nav-item ${page==='report'?'active':''}" data-page="report"><span>🐛</span>گزارش آفت</button>
+          <button class="nav-item ${page==='office'?'active':''}" data-page="office"><span>📋</span>دفتر</button>
+        </nav>`;
+    }
+
+    function renderHome() {
+      const pending = reports.filter(r => r.status === 'pending').length;
+      const reviewed = reports.filter(r => r.status === 'reviewed').slice(0, 3);
+      return `
+        <div class="page">
+          <div class="header"><h1>🌾 بابا منیر – مزرعه من</h1></div>
+          <div class="card">
+            <h2 style="margin-bottom:0.7rem">سلام کشاورز عزیز</h2>
+            <p style="color:var(--muted);margin-bottom:1rem">نقشه زمین بکشید، آفت را با عکس گزارش کنید و راهکار دفتر را ببینید.</p>
+            <div class="actions">
+              <button class="btn-primary" data-page="draw">＋ ترسیم قطعه جدید</button>
+              <button class="btn-secondary" data-page="report">🐛 گزارش آفت</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>وضعیت سریع</h3>
+            <p style="margin-top:0.5rem">تعداد قطعات: <strong>${farms.length}</strong></p>
+            <p>گزارش‌های در انتظار: <strong>${pending}</strong></p>
+          </div>
+          ${reviewed.map(r => `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>${r.pestName || 'آفت شناسایی‌شده'}</strong>
+                <span class="badge badge-reviewed">بررسی‌شده</span>
+              </div>
+              ${r.officeRecommendation ? `<p style="margin-top:0.5rem;font-size:0.95rem">💡 ${r.officeRecommendation}</p>` : ''}
+            </div>`).join('')}
+          ${nav()}
+        </div>`;
+    }
+
+    function renderFarms() {
+      return `
+        <div class="page">
+          <div class="header">
+            <button class="back-btn" data-page="home">←</button>
+            <h1>مزرعه‌های من</h1>
+          </div>
+          ${farms.length === 0 ? `
+            <div class="empty-state">
+              <div class="icon">🗺️</div>
+              <p>هنوز قطعه‌ای ثبت نشده است.</p>
+              <button class="btn-primary" style="margin-top:1.5rem" data-page="draw">ترسیم اولین قطعه</button>
+            </div>` : farms.map(f => `
+            <div class="card farm-item" data-id="${f.id}" style="cursor:pointer">
+              <div style="display:flex;justify-content:space-between">
+                <strong>${f.name}</strong>
+                <span>${f.areaHectares} هکتار</span>
+              </div>
+              <p style="font-size:0.85rem;color:var(--muted);margin-top:0.3rem">
+                ثبت: ${new Date(f.createdAt).toLocaleDateString('fa-IR')}
+              </p>
+            </div>`).join('')}
+          <div style="margin-top:1rem">
+            <button class="btn-primary" style="width:100%" data-page="draw">＋ قطعه جدید</button>
+          </div>
+          ${nav()}
+        </div>`;
+    }
+
+    function renderDraw() {
+      return `
+        <div class="page">
+          <div class="header">
+            <button class="back-btn" data-page="farms">←</button>
+            <h1>ترسیم نقشه زمین</h1>
+          </div>
+          <div class="form-group">
+            <label>نام قطعه</label>
+            <input type="text" id="farmName" placeholder="مثلاً قطعه شمالی" />
+          </div>
+          <p style="font-size:0.9rem;color:var(--muted);margin-bottom:0.7rem">
+            با انگشت روی نقشه پلی‌گون بکشید (از ابزار بالای نقشه استفاده کنید).
+          </p>
+          <div class="map-wrapper"><div id="map"></div></div>
+          <div id="drawResult" class="card hidden" style="margin-top:1rem">
+            <p>مساحت تقریبی: <strong id="areaText">0</strong> هکتار</p>
+            <button class="btn-primary" style="width:100%;margin-top:0.7rem" id="saveFarmBtn">ذخیره قطعه</button>
+          </div>
+          ${nav()}
+        </div>`;
+    }
+
+    function renderFarmDetail() {
+      const farm = farms.find(f => f.id === selectedFarmId);
+      if (!farm) return renderFarms();
+      const farmReports = reports.filter(r => r.farmId === farm.id);
+      return `
+        <div class="page">
+          <div class="header">
+            <button class="back-btn" data-page="farms">←</button>
+            <h1>${farm.name}</h1>
+          </div>
+          <div class="card">
+            <p>مساحت: <strong>${farm.areaHectares} هکتار</strong></p>
+            <p style="font-size:0.9rem;color:var(--muted)">ثبت: ${new Date(farm.createdAt).toLocaleDateString('fa-IR')}</p>
+          </div>
+          <h3 style="margin:1rem 0 0.5rem">نقشه قطعه</h3>
+          <div class="map-wrapper" style="height:40vh"><div id="map"></div></div>
+          <h3 style="margin:1.5rem 0 0.7rem">گزارش‌های آفت این قطعه</h3>
+          ${farmReports.length === 0 ? '<p style="color:var(--muted)">گزارشی ثبت نشده است.</p>' :
+            farmReports.map(r => `
+              <div class="card report-card ${r.status}">
+                <div style="display:flex;justify-content:space-between">
+                  <span class="badge badge-${r.status}">${r.status==='pending'?'در انتظار':r.status==='reviewed'?'بررسی‌شده':'حل‌شده'}</span>
+                  <small>${new Date(r.createdAt).toLocaleDateString('fa-IR')}</small>
+                </div>
+                ${r.photoBase64 ? `<img src="${r.photoBase64}" class="photo-preview" style="margin-top:0.7rem" />` : ''}
+                ${r.description ? `<p style="margin-top:0.5rem">${r.description}</p>` : ''}
+                ${r.pestName ? `<p><strong>آفت:</strong> ${r.pestName}</p>` : ''}
+                ${r.officeRecommendation ? `<p style="margin-top:0.5rem;background:#f0fdf4;padding:0.7rem;border-radius:8px">💡 ${r.officeRecommendation}</p>` : ''}
+              </div>`).join('')}
+          <button class="btn-primary" style="width:100%;margin-top:1rem" id="reportForFarm">گزارش آفت جدید برای این قطعه</button>
+          ${nav()}
+        </div>`;
+    }
+
+    function renderReport() {
+      return `
+        <div class="page">
+          <div class="header">
+            <button class="back-btn" data-page="home">←</button>
+            <h1>گزارش آفت / بیماری</h1>
+          </div>
+          <div class="form-group">
+            <label>انتخاب قطعه</label>
+            <select id="reportFarm">
+              <option value="">-- انتخاب کنید --</option>
+              ${farms.map(f => `<option value="${f.id}">${f.name} (${f.areaHectares} هکتار)</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>عکس آفت یا بیماری *</label>
+            <input type="file" id="photoInput" accept="image/*" capture="environment" />
+            <img id="photoPreview" class="photo-preview hidden" />
+          </div>
+          <div class="form-group">
+            <label>توضیح کوتاه (اختیاری)</label>
+            <textarea id="reportDesc" rows="3" placeholder="مثلاً روی برگ‌ها لکه‌های سفید دیده می‌شود..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>موقعیت</label>
+            <button class="btn-secondary" style="width:100%" id="getLocation">📍 گرفتن موقعیت فعلی</button>
+            <p id="locText" style="margin-top:0.5rem;font-size:0.9rem" class="hidden"></p>
+          </div>
+          <button class="btn-primary" style="width:100%" id="submitReport">ارسال گزارش به دفتر</button>
+          ${nav()}
+        </div>`;
+    }
+
+    function renderOffice() {
+      const pending = reports.filter(r => r.status === 'pending');
+      const others = reports.filter(r => r.status !== 'pending');
+      return `
+        <div class="page">
+          <div class="header">
+            <button class="back-btn" data-page="home">←</button>
+            <h1>پنل دفتر (بررسی فنی)</h1>
+          </div>
+          <h3 style="margin-bottom:0.7rem">در انتظار بررسی (${pending.length})</h3>
+          ${pending.length === 0 ? '<p style="color:var(--muted)">گزارش جدیدی نیست.</p>' : pending.map(r => {
+            const farm = farms.find(f => f.id === r.farmId);
+            return `
+              <div class="card report-card pending" data-rid="${r.id}">
+                <div style="display:flex;justify-content:space-between">
+                  <strong>${farm?.name || 'قطعه نامشخص'}</strong>
+                  <span class="badge badge-pending">در انتظار</span>
+                </div>
+                <p style="font-size:0.85rem;color:var(--muted)">${new Date(r.createdAt).toLocaleString('fa-IR')}</p>
+                ${r.photoBase64 ? `<img src="${r.photoBase64}" class="photo-preview" />` : ''}
+                ${r.description ? `<p style="margin-top:0.5rem">${r.description}</p>` : ''}
+                <div class="review-form hidden" style="margin-top:1rem">
+                  <div class="form-group">
+                    <label>نام آفت / بیماری</label>
+                    <input type="text" class="pest-name" placeholder="مثلاً سفیدک پودری" />
+                  </div>
+                  <div class="form-group">
+                    <label>شدت</label>
+                    <select class="severity">
+                      <option value="low">کم</option>
+                      <option value="medium" selected>متوسط</option>
+                      <option value="high">شدید</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>راهکار حرفه‌ای دفتر</label>
+                    <textarea class="recommendation" rows="4" placeholder="توصیه فنی..."></textarea>
+                  </div>
+                  <div class="actions">
+                    <button class="btn-primary save-review">ذخیره بررسی</button>
+                    <button class="btn-secondary cancel-review">انصراف</button>
+                  </div>
+                </div>
+                <button class="btn-primary start-review" style="width:100%;margin-top:0.7rem">بررسی و ثبت تشخیص</button>
+              </div>`;
+          }).join('')}
+          <h3 style="margin:2rem 0 0.7rem">گزارش‌های قبلی</h3>
+          ${others.map(r => {
+            const farm = farms.find(f => f.id === r.farmId);
+            return `
+              <div class="card report-card ${r.status}">
+                <div style="display:flex;justify-content:space-between">
+                  <strong>${r.pestName || farm?.name}</strong>
+                  <span class="badge badge-${r.status}">${r.status==='reviewed'?'بررسی‌شده':'حل‌شده'}</span>
+                </div>
+                ${r.officeRecommendation ? `<p style="margin-top:0.5rem">💡 ${r.officeRecommendation}</p>` : ''}
+                ${r.status==='reviewed' ? `<button class="btn-secondary mark-resolved" data-id="${r.id}" style="margin-top:0.5rem;font-size:0.9rem">علامت به عنوان حل‌شده</button>` : ''}
+              </div>`;
+          }).join('')}
+          ${nav()}
+        </div>`;
+    }
+
+    // ========== Events ==========
+    function attachEvents() {
+      document.querySelectorAll('[data-page]').forEach(el => {
+        el.onclick = () => { page = el.dataset.page; render(); };
+      });
+
+      document.querySelectorAll('.farm-item').forEach(el => {
+        el.onclick = () => { selectedFarmId = el.dataset.id; page = 'farm-detail'; render(); };
+      });
+
+      const saveBtn = document.getElementById('saveFarmBtn');
+      if (saveBtn) {
+        saveBtn.onclick = () => {
+          const name = document.getElementById('farmName').value.trim();
+          if (!name || !drawingGeometry) { alert('نام قطعه و رسم نقشه الزامی است.'); return; }
+          const farm = {
+            id: uid(),
+            name,
+            geometry: drawingGeometry,
+            areaHectares: calcArea(drawingGeometry.coordinates[0]),
+            createdAt: new Date().toISOString()
+          };
+          farms.push(farm);
+          saveFarms(farms);
+          drawingGeometry = null;
+          page = 'farms';
+          render();
+        };
+      }
+
+      const photoInput = document.getElementById('photoInput');
+      if (photoInput) {
+        photoInput.onchange = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            photoBase64 = reader.result;
+            const img = document.getElementById('photoPreview');
+            img.src = photoBase64;
+            img.classList.remove('hidden');
+          };
+          reader.readAsDataURL(file);
+        };
+      }
+
+      const getLoc = document.getElementById('getLocation');
+      if (getLoc) {
+        getLoc.onclick = () => {
+          if (!navigator.geolocation) { alert('موقعیت‌یابی پشتیبانی نمی‌شود.'); return; }
+          navigator.geolocation.getCurrentPosition(pos => {
+            reportLat = pos.coords.latitude;
+            reportLng = pos.coords.longitude;
+            const t = document.getElementById('locText');
+            t.textContent = `موقعیت ثبت شد: ${reportLat.toFixed(5)}, ${reportLng.toFixed(5)}`;
+            t.classList.remove('hidden');
+          }, () => alert('دسترسی به موقعیت رد شد.'));
+        };
+      }
+
+      const submitBtn = document.getElementById('submitReport');
+      if (submitBtn) {
+        submitBtn.onclick = () => {
+          const farmId = document.getElementById('reportFarm').value;
+          const desc = document.getElementById('reportDesc').value;
+          if (!photoBase64) { alert('لطفاً عکس بگیرید.'); return; }
+          if (!farmId) { alert('لطفاً قطعه را انتخاب کنید.'); return; }
+          const report = {
+            id: uid(),
+            farmId,
+            photoBase64,
+            description: desc,
+            lat: reportLat || 32.4,
+            lng: reportLng || 53.7,
+            status: 'pending',
+            createdAt: new Date().toISOString()
+          };
+          reports.unshift(report);
+          saveReports(reports);
+          photoBase64 = '';
+          reportLat = reportLng = null;
+          alert('گزارش ارسال شد و در انتظار بررسی دفتر است.');
+          page = 'home';
+          render();
+        };
+      }
+
+      const reportFor = document.getElementById('reportForFarm');
+      if (reportFor) {
+        reportFor.onclick = () => {
+          page = 'report';
+          render();
+          setTimeout(() => {
+            const sel = document.getElementById('reportFarm');
+            if (sel) sel.value = selectedFarmId;
+          }, 50);
+        };
+      }
+
+      // Office review
+      document.querySelectorAll('.start-review').forEach(btn => {
+        btn.onclick = (e) => {
+          const card = e.target.closest('.report-card');
+          card.querySelector('.review-form').classList.remove('hidden');
+          btn.classList.add('hidden');
+        };
+      });
+      document.querySelectorAll('.cancel-review').forEach(btn => {
+        btn.onclick = (e) => {
+          const card = e.target.closest('.report-card');
+          card.querySelector('.review-form').classList.add('hidden');
+          card.querySelector('.start-review').classList.remove('hidden');
+        };
+      });
+      document.querySelectorAll('.save-review').forEach(btn => {
+        btn.onclick = (e) => {
+          const card = e.target.closest('.report-card');
+          const id = card.dataset.rid;
+          const pestName = card.querySelector('.pest-name').value;
+          const severity = card.querySelector('.severity').value;
+          const rec = card.querySelector('.recommendation').value;
+          reports = reports.map(r => r.id === id ? {
+            ...r, status: 'reviewed', pestName, severity, officeRecommendation: rec, reviewedAt: new Date().toISOString()
+          } : r);
+          saveReports(reports);
+          alert('بررسی ذخیره شد.');
+          render();
+        };
+      });
+      document.querySelectorAll('.mark-resolved').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.id;
+          reports = reports.map(r => r.id === id ? { ...r, status: 'resolved' } : r);
+          saveReports(reports);
+          render();
+        };
+      });
+    }
+
+    // ========== Map ==========
+    function initMap() {
+      if (mapInstance) { mapInstance.remove(); mapInstance = null; }
+      const el = document.getElementById('map');
+      if (!el) return;
+
+      const map = L.map(el).setView([30.1, 51.52], 12); // نورآباد / بابامنیر
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19, attribution: 'Esri'
+      });
+      L.control.layers({ 'نقشه': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'), 'ماهواره': sat }).addTo(map);
+
+      mapInstance = map;
+
+      if (page === 'draw') {
+        map.pm.addControls({
+          position: 'topleft',
+          drawMarker: false, drawCircleMarker: false, drawPolyline: false,
+          drawRectangle: true, drawPolygon: true, drawCircle: false, drawText: false,
+          editMode: true, dragMode: true, removalMode: true, rotateMode: false
+        });
+        map.on('pm:create', (e) => {
+          const geo = e.layer.toGeoJSON().geometry;
+          if (geo.type === 'Polygon') {
+            drawingGeometry = geo;
+            const area = calcArea(geo.coordinates[0]);
+            document.getElementById('areaText').textContent = area;
+            document.getElementById('drawResult').classList.remove('hidden');
+          }
+        });
+        map.on('pm:edit', (e) => {
+          const layers = e.layers || (e.layer ? [e.layer] : []);
+          layers.forEach(layer => {
+            const geo = layer.toGeoJSON().geometry;
+            if (geo?.type === 'Polygon') {
+              drawingGeometry = geo;
+              document.getElementById('areaText').textContent = calcArea(geo.coordinates[0]);
+            }
+          });
+        });
+      }
+
+      if (page === 'farm-detail' && selectedFarmId) {
+        const farm = farms.find(f => f.id === selectedFarmId);
+        if (farm?.geometry) {
+          const layer = L.geoJSON(farm.geometry, {
+            style: { color: '#16a34a', weight: 3, fillColor: '#22c55e', fillOpacity: 0.35 }
+          }).addTo(map);
+          map.fitBounds(layer.getBounds(), { padding: [30, 30] });
+        }
+      }
+
+      setTimeout(() => map.invalidateSize(), 200);
+    }
+
+    // Start
+    render();
+  </script>
+</body>
+</html>
+ 
