@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1f14" />
+  <title>رطوبت خاک و پایش مزرعه | ماهور میلاتی</title>
+  <style>
+    :root {
+      --bg: #0b1f14;
+      --bg2: #10261a;
+      --card: rgba(255,255,255,0.06);
+      --card2: rgba(255,255,255,0.09);
+      --line: rgba(255,255,255,0.12);
+      --text: #f3fff7;
+      --muted: rgba(243,255,247,0.62);
+      --green: #3ddc84;
+      --green2: #1faa59;
+      --sky: #5ec8ff;
+      --warn: #ffc857;
+      --danger: #ff6b6b;
+      --ok: #3ddc84;
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(61,220,132,.18), transparent 50%),
+        radial-gradient(900px 500px at 100% 0%, rgba(94,200,255,.12), transparent 45%),
+        linear-gradient(180deg, var(--bg), #07140d 60%, #050d09);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.7;
+    }
+    a { color: var(--sky); text-decoration: none; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex; gap: 12px; align-items: center;
+    }
+    .logo {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--green), #0d6b3c);
+      display: grid; place-items: center; font-weight: 800; box-shadow: var(--shadow);
+    }
+    h1 { font-size: 1.15rem; margin: 0; }
+    .sub { color: var(--muted); font-size: .82rem; margin: 2px 0 0; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 12px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); font-size: .78rem; color: var(--muted);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .hint { color: var(--muted); font-size: .82rem; margin: 0 0 14px; }
+    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+    .row { display: grid; gap: 10px; }
+    @media (min-width: 640px) {
+      .row.cols-2 { grid-template-columns: 1fr 1fr; }
+      .row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+      .stats { grid-template-columns: repeat(4, 1fr) !important; }
+    }
+    input, select, button, textarea {
+      font: inherit; color: var(--text);
+    }
+    input, select, textarea {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.22);
+      padding: 12px 14px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(61,220,132,.45);
+      box-shadow: 0 0 0 3px rgba(61,220,132,.12);
+    }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--green), var(--green2));
+      color: #04210f;
+      font-weight: 700;
+    }
+    button.secondary {
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+      border: 1px solid var(--line);
+      font-weight: 600;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .stat b { display: block; font-size: 1.35rem; margin-top: 4px; }
+    .stat span { color: var(--muted); font-size: .75rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700;
+    }
+    .badge.ok { background: rgba(61,220,132,.15); color: var(--ok); }
+    .badge.info { background: rgba(94,200,255,.15); color: var(--sky); }
+    .badge.warn { background: rgba(255,200,87,.15); color: var(--warn); }
+    .badge.danger { background: rgba(255,107,107,.15); color: var(--danger); }
+    .advice {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(94,200,255,.08);
+      border: 1px solid rgba(94,200,255,.2);
+      font-size: .88rem;
+    }
+    .layers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      padding: 7px 11px; border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--line);
+      font-size: .75rem;
+    }
+    canvas {
+      width: 100%;
+      height: 180px;
+      margin-top: 12px;
+      border-radius: 16px;
+      background: rgba(0,0,0,.2);
+      border: 1px solid var(--line);
+    }
+    .msg {
+      margin-top: 10px; font-size: .84rem; color: var(--muted);
+      min-height: 1.2em;
+    }
+    .msg.err { color: var(--danger); }
+    .msg.ok { color: var(--ok); }
+    footer {
+      margin-top: 22px; color: var(--muted); font-size: .78rem; text-align: center;
+    }
+    .map-note {
+      font-size: .78rem; color: var(--muted); margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">م</div>
+        <div>
+          <h1>پایش مزرعه ماهور میلاتی</h1>
+          <p class="sub">رطوبت خاک واقعی + توصیه آبیاری · بدون نصب</p>
+        </div>
+      </div>
+      <span class="pill">منطقه: ماهور میلاتی</span>
+    </header>
+
+    <section class="card">
+      <h2>📍 موقعیت مزرعه</h2>
+      <p class="hint">مختصات مرکز مزرعه را وارد کنید. پیش‌فرض روی مرکز تقریبی ماهور میلاتی است.</p>
+      <div class="row cols-2">
+        <div>
+          <label for="lat">عرض جغرافیایی (Latitude)</label>
+          <input id="lat" type="number" step="0.0001" value="33.4800" />
+        </div>
+        <div>
+          <label for="lng">طول جغرافیایی (Longitude)</label>
+          <input id="lng" type="number" step="0.0001" value="47.9800" />
+        </div>
+      </div>
+      <div class="row cols-2" style="margin-top:10px">
+        <div>
+          <label for="farmName">نام مزرعه (اختیاری)</label>
+          <input id="farmName" type="text" placeholder="مثلاً مزرعه رضایی" />
+        </div>
+        <div>
+          <label for="crop">محصول</label>
+          <select id="crop">
+            <option>گندم</option>
+            <option>جو</option>
+            <option>نخود</option>
+            <option>عدس</option>
+            <option>صیفی</option>
+            <option>سایر</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button id="btnSoil" type="button">دریافت رطوبت خاک</button>
+        <button id="btnLocate" class="secondary" type="button">موقعیت فعلی گوشی</button>
+        <button id="btnSave" class="secondary" type="button">ذخیره در گوشی</button>
+      </div>
+      <p class="map-note">سرویس برای محدوده تقریبی ماهور میلاتی بهینه‌شده است. داده‌ها از Open-Meteo (رایگان) خوانده می‌شوند.</p>
+      <div id="statusMsg" class="msg"></div>
+    </section>
+
+    <section class="card" id="resultCard" hidden>
+      <h2>💧 نتیجه رطوبت خاک <span id="statusBadge" class="badge info">—</span></h2>
+      <p class="hint" id="resultMeta">—</p>
+      <div class="stats">
+        <div class="stat"><span>سطح ۰–۷ سم</span><b id="vSurface">—</b></div>
+        <div class="stat"><span>منطقه ریشه</span><b id="vRoot">—</b></div>
+        <div class="stat"><span>بارش ۷ روز</span><b id="vPrecip">—</b></div>
+        <div class="stat"><span>ET₀ هفتگی</span><b id="vEt0">—</b></div>
+      </div>
+      <div class="layers" id="layers"></div>
+      <div class="advice" id="advice">—</div>
+      <canvas id="chart" width="800" height="220" aria-label="نمودار رطوبت"></canvas>
+    </section>
+
+    <section class="card">
+      <h2>🌱 راهنمای وضعیت</h2>
+      <p class="hint" style="margin:0">
+        <strong>مرطوب (≥۲۸٪):</strong> آبیاری سنگین لازم نیست ·
+        <strong>متوسط (۱۸–۲۸٪):</strong> رصد و آبیاری سبک در گرما ·
+        <strong>کم (۱۲–۱۸٪):</strong> احتمال تنش ·
+        <strong>خشک (&lt;۱۲٪):</strong> آبیاری فوری
+      </p>
+      <p class="hint" style="margin-top:10px;margin-bottom:0">
+        اعداد تقریبی حجمی خاک هستند و جایگزین آزمایشگاه یا سنسور زمینی نمی‌شوند؛ برای مقایسه زمانی همان مزرعه بسیار کاربردی‌اند.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>🔗 لینک‌ها</h2>
+      <p class="hint" style="margin-bottom:8px">
+        <a href="./index.html">بازگشت به داشبورد بابامنیر</a><br/>
+        نسخه کامل سروری (NDVI ماهواره‌ای Sentinel) روی مخزن
+        <a href="https://github.com/adehghan3469-sudo/mahur-app" target="_blank" rel="noopener">mahur-app</a>
+        پس از استخراج ZIP و استقرار روی Vercel فعال می‌شود.
+      </p>
+    </section>
+
+    <footer>
+      دفتر فنی بابامنیر · پایش مزارع ماهور میلاتی · داده هواشناسی: Open-Meteo
+    </footer>
+  </div>
+
+  <script>
+    const MAHUR = { latMin: 33.25, latMax: 33.75, lngMin: 47.70, lngMax: 48.25, name: "ماهور میلاتی" };
+    const $ = (id) => document.getElementById(id);
+
+    function toFa(n) {
+      return String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+    }
+
+    function classify(rootOrSurface) {
+      const v = rootOrSurface ?? 0;
+      if (v >= 0.28) return { label: "مرطوب / کافی", tone: "ok", advice: "رطوبت خاک در محدوده مناسب است. آبیاری سنگین لازم نیست؛ وضعیت مزرعه را رصد کنید." };
+      if (v >= 0.18) return { label: "متوسط", tone: "info", advice: "رطوبت در حد متوسط است. در صورت گرما یا باد شدید، آبیاری سبک برنامه‌ریزی کنید." };
+      if (v >= 0.12) return { label: "کم‌رطوبت", tone: "warn", advice: "علائم شروع تنش آبی محتمل است. آبیاری در اولویت باشد و از کوددهی سنگین خودداری شود." };
+      return { label: "خشک / تنش", tone: "danger", advice: "رطوبت خاک پایین است. در اسرع وقت آبیاری انجام دهید و از عملیات تنش‌زا پرهیز کنید." };
+    }
+
+    function layerLabel(m) {
+      if (m >= 0.28) return "مرطوب";
+      if (m >= 0.18) return "متوسط";
+      if (m >= 0.12) return "کم";
+      return "خشک";
+    }
+
+    function inMahur(lat, lng) {
+      return lat >= MAHUR.latMin && lat <= MAHUR.latMax && lng >= MAHUR.lngMin && lng <= MAHUR.lngMax;
+    }
+
+    function setMsg(text, type) {
+      const el = $("statusMsg");
+      el.textContent = text || "";
+      el.className = "msg" + (type ? " " + type : "");
+    }
+
+    function drawChart(series) {
+      const canvas = $("chart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (!series || series.length < 2) {
+        ctx.fillStyle = "rgba(255,255,255,.45)";
+        ctx.font = "16px Tahoma";
+        ctx.fillText("داده کافی برای نمودار نیست", 24, h / 2);
+        return;
+      }
+      const pad = 28;
+      const vals = series.flatMap((s) => [s.surface, s.root]);
+      let min = Math.min(...vals);
+      let max = Math.max(...vals);
+      if (max === min) { max += 0.05; min = Math.max(0, min - 0.05); }
+      const xAt = (i) => pad + (i * (w - pad * 2)) / (series.length - 1);
+      const yAt = (v) => h - pad - ((v - min) / (max - min)) * (h - pad * 2);
+
+      ctx.strokeStyle = "rgba(255,255,255,.08)";
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const y = pad + ((h - pad * 2) * i) / 3;
+        ctx.moveTo(pad, y); ctx.lineTo(w - pad, y);
+      }
+      ctx.stroke();
+
+      function line(key, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        series.forEach((s, i) => {
+          const x = xAt(i), y = yAt(s[key]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      line("surface", "#5ec8ff");
+      line("root", "#3ddc84");
+
+      ctx.fillStyle = "rgba(255,255,255,.55)";
+      ctx.font = "12px Tahoma";
+      ctx.fillText("آبی: سطح", pad, 16);
+      ctx.fillText("سبز: ریشه", pad + 70, 16);
+    }
+
+    async function fetchSoil() {
+      const lat = Number($("lat").value);
+      const lng = Number($("lng").value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        setMsg("مختصات معتبر وارد کنید.", "err");
+        return;
+      }
+
+      const btn = $("btnSoil");
+      btn.disabled = true;
+      setMsg("در حال دریافت داده از Open-Meteo…");
+
+      try {
+        const url =
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+          `&hourly=soil_moisture_0_to_7cm,soil_moisture_7_to_28cm,soil_moisture_28_to_100cm` +
+          `&daily=precipitation_sum,et0_fao_evapotranspiration` +
+          `&timezone=auto&past_days=7&forecast_days=1`;
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("خطا در ارتباط با سرویس هواشناسی");
+        const data = await res.json();
+
+        const hourly = data.hourly || {};
+        const times = hourly.time || [];
+        const s0 = hourly.soil_moisture_0_to_7cm || [];
+        const s1 = hourly.soil_moisture_7_to_28cm || [];
+        const s2 = hourly.soil_moisture_28_to_100cm || [];
+
+        let last = -1;
+        for (let i = times.length - 1; i >= 0; i--) {
+          if (typeof s0[i] === "number" && Number.isFinite(s0[i])) { last = i; break; }
+        }
+        if (last < 0) throw new Error("داده رطوبت برای این نقطه موجود نیست");
+
+        const surface = s0[last];
+        const mid = s1[last];
+        const deep = s2[last];
+        const root = (typeof mid === "number" && typeof deep === "number")
+          ? mid * 0.6 + deep * 0.4
+          : (mid ?? deep);
+
+        const daily = data.daily || {};
+        const precip = (daily.precipitation_sum || []).reduce((a, b) => a + (b || 0), 0);
+        const et0 = (daily.et0_fao_evapotranspiration || []).reduce((a, b) => a + (b || 0), 0);
+        const balance = precip - et0;
+        const st = classify(root ?? surface);
+
+        // daily series
+        const byDay = new Map();
+        for (let i = 0; i < times.length; i++) {
+          const day = String(times[i]).slice(0, 10);
+          if (!byDay.has(day)) byDay.set(day, { s: [], r: [] });
+          const b = byDay.get(day);
+          if (typeof s0[i] === "number") b.s.push(s0[i]);
+          const rz = (typeof s1[i] === "number" && typeof s2[i] === "number") ? s1[i] * 0.6 + s2[i] * 0.4 : s1[i];
+          if (typeof rz === "number") b.r.push(rz);
+        }
+        const series = [...byDay.entries()].map(([date, v]) => ({
+          date,
+          surface: v.s.length ? v.s.reduce((a, b) => a + b, 0) / v.s.length : 0,
+          root: v.r.length ? v.r.reduce((a, b) => a + b, 0) / v.r.length : 0,
+        })).sort((a, b) => a.date.localeCompare(b.date));
+
+        $("resultCard").hidden = false;
+        $("vSurface").textContent = toFa((surface * 100).toFixed(1)) + "٪";
+        $("vRoot").textContent = root != null ? toFa((root * 100).toFixed(1)) + "٪" : "—";
+        $("vPrecip").textContent = toFa(precip.toFixed(1)) + " mm";
+        $("vEt0").textContent = toFa(et0.toFixed(1)) + " mm";
+
+        const badge = $("statusBadge");
+        badge.textContent = st.label;
+        badge.className = "badge " + st.tone;
+
+        const name = $("farmName").value.trim() || "مزرعه";
+        const crop = $("crop").value;
+        const regionNote = inMahur(lat, lng)
+          ? "داخل محدوده تقریبی ماهور میلاتی"
+          : "خارج از محدوده تقریبی ماهور — داده سراسری است";
+        $("resultMeta").textContent =
+          `${name} · ${crop} · ${regionNote} · به‌روزرسانی: ${toFa(String(times[last]).replace("T", " ").slice(0, 16))} · بیلان آب ۷روز: ${toFa(balance.toFixed(1))} mm`;
+
+        $("advice").textContent = st.advice;
+
+        const layers = $("layers");
+        layers.innerHTML = "";
+        const items = [
+          ["۰–۷ سانتی‌متر", surface],
+          ["۷–۲۸ سانتی‌متر", mid],
+          ["۲۸–۱۰۰ سانتی‌متر", deep],
+        ];
+        items.forEach(([depth, val]) => {
+          if (typeof val !== "number") return;
+          const el = document.createElement("span");
+          el.className = "chip";
+          el.textContent = `${depth}: ${toFa((val * 100).toFixed(1))}٪ (${layerLabel(val)})`;
+          layers.appendChild(el);
+        });
+
+        drawChart(series);
+        setMsg("داده رطوبت خاک با موفقیت دریافت شد.", "ok");
+
+        // persist last query
+        try {
+          localStorage.setItem("mahur_farm_last", JSON.stringify({
+            lat, lng, name: $("farmName").value, crop: $("crop").value
+          }));
+        } catch (_) {}
+      } catch (e) {
+        setMsg(e.message || "خطای ناشناخته", "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function locate() {
+      if (!navigator.geolocation) {
+        setMsg("موقعیت‌یاب در این مرورگر پشتیبانی نمی‌شود.", "err");
+        return;
+      }
+      setMsg("در حال دریافت موقعیت…");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          $("lat").value = pos.coords.latitude.toFixed(5);
+          $("lng").value = pos.coords.longitude.toFixed(5);
+          setMsg("موقعیت روی فرم قرار گرفت. حالا «دریافت رطوبت خاک» را بزنید.", "ok");
+        },
+        () => setMsg("دسترسی به موقعیت رد شد یا در دسترس نیست.", "err"),
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+
+    function saveLocal() {
+      const payload = {
+        lat: $("lat").value,
+        lng: $("lng").value,
+        name: $("farmName").value,
+        crop: $("crop").value,
+        savedAt: new Date().toISOString(),
+      };
+      try {
+        localStorage.setItem("mahur_farm_last", JSON.stringify(payload));
+        setMsg("موقعیت و نام مزرعه روی همین گوشی ذخیره شد.", "ok");
+      } catch (_) {
+        setMsg("ذخیره محلی در دسترس نیست.", "err");
+      }
+    }
+
+    function restore() {
+      try {
+        const raw = localStorage.getItem("mahur_farm_last");
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.lat) $("lat").value = p.lat;
+        if (p.lng) $("lng").value = p.lng;
+        if (p.name) $("farmName").value = p.name;
+        if (p.crop) $("crop").value = p.crop;
+      } catch (_) {}
+    }
+
+    $("btnSoil").addEventListener("click", fetchSoil);
+    $("btnLocate").addEventListener("click", locate);
+    $("btnSave").addEventListener("click", saveLocal);
+    restore();
+  </script>
+</body>
+</html>
